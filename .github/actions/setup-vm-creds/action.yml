@@ -60,7 +60,7 @@ runs:
           copy_secret_to_file "${{ inputs.s390x-ssh-key }}" "$HOME/.ssh/acs-s390x-rsa.prv" 0600
 
           # Ephemeral SSH key for ppc64le VMs
-          ssh-keygen -t rsa -f "$HOME/.ssh/acs-ppc64le-rsa" -N "" -q -C "collector-ci-${{ github.run_id }}"
+          ssh-keygen -t rsa -b 4096 -f "$HOME/.ssh/acs-ppc64le-rsa" -N "" -q -C "collector-ci-${{ github.run_id }}"
 
           ls -lah $HOME/.ssh/
 
