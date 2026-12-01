@@ -10,9 +10,6 @@ inputs:
   gcp-ssh-key-pub:
     description:
       The SSH public key to use for GCP
-  s390x-ssh-key:
-    description:
-      The SSH private key to use for s390x
   ppc64le-ssh-key:
     description:
       The SSH private key to use for ppc64le
@@ -63,7 +60,8 @@ runs:
 
           copy_secret_to_file "${{ inputs.gcp-ssh-key }}" "$HOME/.ssh/google_compute_engine" 0600
           copy_secret_to_file "${{ inputs.gcp-ssh-key-pub }}" "$HOME/.ssh/google_compute_engine.pub" 0600
-          copy_secret_to_file "${{ inputs.s390x-ssh-key }}" "$HOME/.ssh/acs-s390x-rsa.prv" 0600
+          # Ephemeral SSH key for s390x VMs (4096: IBM VPC rejects the 3072 default)
+          ssh-keygen -t rsa -b 4096 -f "$HOME/.ssh/acs-s390x-rsa" -N "" -q -C "collector-ci-${{ github.run_id }}"
           copy_secret_to_file "${{ inputs.ppc64le-ssh-key }}" "$HOME/.ssh/acs-ppc64le-rsa.prv" 0600
 
           ls -lah $HOME/.ssh/

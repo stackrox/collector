@@ -69,6 +69,22 @@
     - '"not_found" not in (sg_delete.msg | default(""))'
   when: sg.resource.id is defined
 
+- name: Check for existing SSH Key
+  delegate_to: localhost
+  ibm.cloudcollection.ibm_is_ssh_key_info:
+    name: "{{ inventory_hostname }}-ssh-key"
+  ignore_errors: true
+  register: s390x_ssh_key_existing_info
+
+- name: Delete SSH Key
+  delegate_to: localhost
+  ibm.cloudcollection.ibm_is_ssh_key:
+    state: absent
+    id: "{{ s390x_ssh_key_existing_info.resource.id }}"
+  when:
+    - s390x_ssh_key_existing_info is success
+    - s390x_ssh_key_existing_info.resource.id is defined
+
 - name: Remove IBM inventory file (delete file)
   delegate_to: localhost
   file:
