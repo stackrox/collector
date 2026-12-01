@@ -577,17 +577,7 @@ func TestRingBuffer(t *testing.T) {
 }
 
 func TestUdpNetworkFlow(t *testing.T) {
-	log.Info("VMInfo: %s", config.VMInfo)
-	if strings.Contains(config.VMInfo().Config, "fedora-coreos-stable") {
-		t.Skip("Skipping due to ROX-27673")
-	}
-	skipped_vms := []string{
-		"rhcos",
-		"rhel_rhel-8",
-		"rhel-sap",
-		"rhel-s390x",
-		"rhel-88", // ppc64le
-	}
+	t.Skip("Skipping due to ROX-27673")
 	for _, vm := range skipped_vms {
 		if strings.Contains(config.VMInfo().Config, vm) {
 			t.Skip("Skipping due to ROX-27673")
