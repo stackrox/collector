@@ -24,9 +24,15 @@
         - '"does not exist" not in pi_ssh_key_existing_output.stderr'
       register: pi_ssh_key_existing_output
 
-    - name: Save existing SSH Key as fact
-      set_fact:
-        pi_ssh_key: "{{ pi_ssh_key_existing_output.resource }}"
+    # The key pair is generated fresh each run, so an existing one is a
+    # leftover from a crashed attempt: delete it rather than reuse it.
+    - name: Delete existing SSH Key
+      ibm.cloudcollection.ibm_pi_key:
+        pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
+        state: absent
+        pi_key_name: "{{ pi_name }}-ssh-key"
+        pi_ssh_key: "{{ pi_ssh_key_existing_output.resource.ssh_key }}"
+        id: "{{ pi_ssh_key_existing_output.resource.id }}"
       when: pi_ssh_key_existing_output.rc == 0
 
     - name: Add new SSH Key
@@ -35,12 +41,10 @@
         pi_ssh_key: "{{ ssh_public_key }}"
         pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
       register: pi_ssh_key_create_output
-      when: pi_ssh_key_existing_output.rc != 0
 
     - name: Save new SSH Key as fact
       set_fact:
         pi_ssh_key: "{{ pi_ssh_key_create_output.resource }}"
-      when: pi_ssh_key_existing_output.rc != 0
 
     - name: Check for existing network
       ibm.cloudcollection.ibm_pi_network_info:
