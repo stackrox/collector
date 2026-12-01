@@ -13,12 +13,6 @@ inputs:
   s390x-ssh-key:
     description:
       The SSH private key to use for s390x
-  ppc64le-ssh-key:
-    description:
-      The SSH private key to use for ppc64le
-  ppc64le-ssh-key-pub:
-    description:
-      The SSH public key to use for ppc64le
   s390x-key:
     description:
       The API key to use for s390x
@@ -64,7 +58,9 @@ runs:
           copy_secret_to_file "${{ inputs.gcp-ssh-key }}" "$HOME/.ssh/google_compute_engine" 0600
           copy_secret_to_file "${{ inputs.gcp-ssh-key-pub }}" "$HOME/.ssh/google_compute_engine.pub" 0600
           copy_secret_to_file "${{ inputs.s390x-ssh-key }}" "$HOME/.ssh/acs-s390x-rsa.prv" 0600
-          copy_secret_to_file "${{ inputs.ppc64le-ssh-key }}" "$HOME/.ssh/acs-ppc64le-rsa.prv" 0600
+
+          # Ephemeral SSH key for ppc64le VMs
+          ssh-keygen -t rsa -b 4096 -f "$HOME/.ssh/acs-ppc64le-rsa" -N "" -q -C "collector-ci-${{ github.run_id }}"
 
           ls -lah $HOME/.ssh/
 
@@ -92,7 +88,7 @@ runs:
         {
           echo "IBM_CLOUD_POWER_API_KEY=${{ inputs.ppc64le-key }}"
           echo "IBM_CLOUD_S390X_API_KEY=${{ inputs.s390x-key }}"
-          echo "IBM_CLOUD_POWER_SSH_PUBLIC_KEY=${{ inputs.ppc64le-ssh-key-pub }}"
+          echo "IBM_CLOUD_POWER_SSH_PUBLIC_KEY=$(cat "$HOME/.ssh/acs-ppc64le-rsa.pub")"
           echo "GCP_SSH_KEY_FILE=$HOME/.ssh/google_compute_engine"
           echo "JOB_ID=${NORM_JOB_ID}"
           echo "BUILD_TYPE=ci"
