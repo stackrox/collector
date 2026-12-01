@@ -72,6 +72,8 @@ spec:
 
   - pipelineTaskName: clone-repository
     stepSpecs:
+    - name: clone
+      computeResources: *ta-resources
     - name: create-trusted-artifact
       computeResources: *ta-resources
   - pipelineTaskName: determine-image-expiration
