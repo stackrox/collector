@@ -2,7 +2,6 @@ package integrationtests
 
 import (
 	"fmt"
-	"strings"
 	"testing"
 
 	sensorAPI "github.com/stackrox/rox/generated/internalapi/sensor"
@@ -13,7 +12,6 @@ import (
 	"github.com/stackrox/collector/integration-tests/pkg/collector"
 	"github.com/stackrox/collector/integration-tests/pkg/common"
 	"github.com/stackrox/collector/integration-tests/pkg/config"
-	"github.com/stackrox/collector/integration-tests/pkg/log"
 	"github.com/stackrox/collector/integration-tests/pkg/types"
 	"github.com/stackrox/collector/integration-tests/suites"
 )
@@ -581,23 +579,6 @@ func TestRingBuffer(t *testing.T) {
 }
 
 func TestUdpNetworkFlow(t *testing.T) {
-	log.Info("VMInfo: %s", config.VMInfo)
-	if strings.Contains(config.VMInfo().Config, "fedora-coreos-stable") {
-		t.Skip("Skipping due to ROX-27673")
-	}
-	skipped_vms := []string{
-		"rhcos",
-		"rhel_rhel-8",
-		"rhel-sap",
-		"rhel-s390x",
-		"rhel-88", // ppc64le
-	}
-	for _, vm := range skipped_vms {
-		if strings.Contains(config.VMInfo().Config, vm) {
-			t.Skip("Skipping due to ROX-27673")
-		}
-	}
-
 	suite.Run(t, new(suites.UdpNetworkFlow))
 }
 
