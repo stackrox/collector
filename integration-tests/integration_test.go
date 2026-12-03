@@ -187,6 +187,10 @@ func TestSymbolicLinkProcess(t *testing.T) {
 	suite.Run(t, new(suites.SymbolicLinkProcessTestSuite))
 }
 
+func TestTrustedExePath(t *testing.T) {
+	suite.Run(t, new(suites.TrustedExePathTestSuite))
+}
+
 func TestSocat(t *testing.T) {
 	suite.Run(t, new(suites.SocatTestSuite))
 }
