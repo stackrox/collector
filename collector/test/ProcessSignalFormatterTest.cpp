@@ -725,8 +725,9 @@ TEST(ProcessSignalFormatterTest, NoProcessArguments) {
 TEST(ProcessSignalFormatterTest, ResolvedExePath) {
   std::unique_ptr<sinsp> inspector(new sinsp());
   CollectorConfig config;
+  system_inspector::ContainerIDCache container_id_cache;
 
-  ProcessSignalFormatter processSignalFormatter(inspector.get(), config);
+  ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
 
   auto tinfo = inspector->get_threadinfo_factory().create();
   tinfo->m_pid = 3;
@@ -752,8 +753,9 @@ TEST(ProcessSignalFormatterTest, ResolvedExePath) {
 TEST(ProcessSignalFormatterTest, MissingResolvedExePath) {
   std::unique_ptr<sinsp> inspector(new sinsp());
   CollectorConfig config;
+  system_inspector::ContainerIDCache container_id_cache;
 
-  ProcessSignalFormatter processSignalFormatter(inspector.get(), config);
+  ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
 
   auto tinfo = inspector->get_threadinfo_factory().create();
   tinfo->m_pid = 3;
