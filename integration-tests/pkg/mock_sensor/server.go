@@ -86,6 +86,7 @@ func (m *MockSensor) Processes(containerID string) []types.ProcessInfo {
 		for k := range processes {
 			keys = append(keys, k)
 		}
+		types.SortProcesses(keys)
 		return keys
 	}
 	return make([]types.ProcessInfo, 0)
@@ -98,8 +99,11 @@ func (m *MockSensor) HasProcess(containerID string, process types.ProcessInfo) b
 	defer m.processMutex.Unlock()
 
 	if processes, ok := m.processes[containerID]; ok {
-		_, exists := processes[process]
-		return exists
+		for p := range processes {
+			if process.Matches(p) {
+				return true
+			}
+		}
 	}
 
 	return false
@@ -405,11 +409,12 @@ func (m *MockSensor) pushProcess(containerID string, processSignal *storage.Proc
 		processSignal.GetArgs())
 
 	process := types.ProcessInfo{
-		Name:    processSignal.GetName(),
-		ExePath: processSignal.GetExecFilePath(),
-		Uid:     int(processSignal.GetUid()),
-		Gid:     int(processSignal.GetGid()),
-		Args:    processSignal.GetArgs(),
+		Name:            processSignal.GetName(),
+		ExePath:         processSignal.GetExecFilePath(),
+		ExePathResolved: processSignal.GetExecFilePathResolved(),
+		Uid:             int(processSignal.GetUid()),
+		Gid:             int(processSignal.GetGid()),
+		Args:            processSignal.GetArgs(),
 	}
 
 	if processes, ok := m.processes[containerID]; ok {

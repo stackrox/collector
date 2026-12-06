@@ -16,6 +16,7 @@ type ProcessNetworkTestSuite struct {
 	IntegrationTestSuiteBase
 	clientContainer string
 	clientIP        string
+	directSleeper   string
 	serverContainer string
 	serverIP        string
 	serverPort      uint32
@@ -26,7 +27,7 @@ type ProcessNetworkTestSuite struct {
 // Launches nginx container
 // Execs into nginx and does a sleep
 func (s *ProcessNetworkTestSuite) SetupSuite() {
-	s.RegisterCleanup("nginx", "nginx-curl")
+	s.RegisterCleanup("nginx", "nginx-curl", "nginx-curl-direct")
 	s.StartCollector(false, nil)
 
 	image_store := config.Images()
@@ -67,6 +68,16 @@ func (s *ProcessNetworkTestSuite) SetupSuite() {
 		})
 	s.Require().NoError(err)
 	s.clientContainer = common.ContainerShortID(containerID)
+
+	// invokes busybox directly, so the invoked and resolved paths are identical
+	containerID, err = s.Executor().StartContainer(
+		config.ContainerStartConfig{
+			Name:    "nginx-curl-direct",
+			Image:   image_store.QaImageByKey("qa-alpine-curl"),
+			Command: []string{"/bin/busybox", "sleep", "300"},
+		})
+	s.Require().NoError(err)
+	s.directSleeper = common.ContainerShortID(containerID)
 
 	s.serverIP, err = s.getIPAddress("nginx")
 	s.Require().NoError(err)
@@ -119,6 +130,31 @@ func (s *ProcessNetworkTestSuite) TestProcessViz() {
 	}
 
 	s.Sensor().ExpectProcesses(s.T(), s.serverContainer, 10*time.Second, expectedProcesses...)
+}
+
+// TestProcessResolvedExePath verifies that the kernel-resolved executable path
+// is reported alongside the invoked one: /bin/sleep is a busybox symlink in the
+// alpine image, while /bin/busybox is invoked directly.
+func (s *ProcessNetworkTestSuite) TestProcessResolvedExePath() {
+	s.Sensor().ExpectProcesses(s.T(), s.clientContainer, 10*time.Second,
+		types.ProcessInfo{
+			Name:            "sleep",
+			ExePath:         "/bin/sleep",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "300",
+		})
+
+	s.Sensor().ExpectProcesses(s.T(), s.directSleeper, 10*time.Second,
+		types.ProcessInfo{
+			Name:            "busybox",
+			ExePath:         "/bin/busybox",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "sleep 300",
+		})
 }
 
 func (s *ProcessNetworkTestSuite) TestProcessLineageInfo() {

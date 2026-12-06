@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/thoas/go-funk"
 
+	collectorAssert "github.com/stackrox/collector/integration-tests/pkg/assert"
 	"github.com/stackrox/collector/integration-tests/pkg/types"
 )
 
@@ -40,15 +41,20 @@ loop:
 	for {
 		select {
 		case <-timer:
-			return assert.ElementsMatch(t, expected, s.Processes(containerID), "Not all processes received")
+			actual := s.Processes(containerID)
+			expectedSorted := append([]types.ProcessInfo(nil), expected...)
+			types.SortProcesses(expectedSorted)
+			return collectorAssert.AssertElementsMatchFunc(t, expectedSorted, actual,
+				func(expected, actual types.ProcessInfo) bool { return expected.Matches(actual) })
 		case process := <-s.LiveProcesses():
 			if process.GetContainerId() != containerID {
 				continue loop
 			}
 
 			info := types.ProcessInfo{
-				Name:    process.GetName(),
-				ExePath: process.GetExecFilePath(),
+				Name:            process.GetName(),
+				ExePath:         process.GetExecFilePath(),
+				ExePathResolved: process.GetExecFilePathResolved(),
 				// Pid:     int(process.GetPid()),
 				Uid:  int(process.GetUid()),
 				Gid:  int(process.GetGid()),
@@ -56,7 +62,7 @@ loop:
 			}
 
 			to_find = funk.Filter(to_find, func(x types.ProcessInfo) bool {
-				return x != info
+				return !x.Matches(info)
 			}).([]types.ProcessInfo)
 
 			if len(to_find) == 0 {
