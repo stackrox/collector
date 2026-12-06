@@ -1,7 +1,5 @@
 package types
 
-import "sort"
-
 type ProcessInfo struct {
 	Name            string
 	ExePath         string
@@ -12,45 +10,26 @@ type ProcessInfo struct {
 	Args            string
 }
 
-// Matches reports whether actual satisfies expected. All fields are compared
-// exactly except ExePathResolved, which is compared only when expected sets it:
-// an empty ExePathResolved means "don't care".
-func (expected ProcessInfo) Matches(actual ProcessInfo) bool {
-	if expected.Name != actual.Name ||
-		expected.ExePath != actual.ExePath ||
-		expected.Uid != actual.Uid ||
-		expected.Gid != actual.Gid ||
-		expected.Pid != actual.Pid ||
-		expected.Args != actual.Args {
-		return false
+// NormalizeProcess returns a copy of process whose fields are normalized for
+// comparison. When compareResolvedExePath is false, ExePathResolved is cleared
+// so it does not participate in the comparison.
+func NormalizeProcess(process ProcessInfo, compareResolvedExePath bool) ProcessInfo {
+	if !compareResolvedExePath {
+		process.ExePathResolved = ""
 	}
-	return expected.ExePathResolved == "" || expected.ExePathResolved == actual.ExePathResolved
+	return process
 }
 
-// Less orders process infos by their deterministic fields. ExePathResolved is
-// deliberately excluded so that expectations with an unset resolved path still
-// sort next to the corresponding observed process.
-func (p ProcessInfo) Less(other ProcessInfo) bool {
-	if p.Name != other.Name {
-		return p.Name < other.Name
+// NormalizeProcesses returns copies of processes normalized for comparison.
+func NormalizeProcesses(processes []ProcessInfo, compareResolvedExePath bool) []ProcessInfo {
+	if compareResolvedExePath {
+		return processes
 	}
-	if p.ExePath != other.ExePath {
-		return p.ExePath < other.ExePath
+	normalized := make([]ProcessInfo, len(processes))
+	for i, p := range processes {
+		normalized[i] = NormalizeProcess(p, false)
 	}
-	if p.Uid != other.Uid {
-		return p.Uid < other.Uid
-	}
-	if p.Gid != other.Gid {
-		return p.Gid < other.Gid
-	}
-	if p.Pid != other.Pid {
-		return p.Pid < other.Pid
-	}
-	return p.Args < other.Args
-}
-
-func SortProcesses(processes []ProcessInfo) {
-	sort.Slice(processes, func(i, j int) bool { return processes[i].Less(processes[j]) })
+	return normalized
 }
 
 type ProcessLineage struct {
