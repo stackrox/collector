@@ -19,28 +19,6 @@ func EqualProcessesIgnoringResolvedExePath(a, b ProcessInfo) bool {
 	return a == b
 }
 
-// Less orders process infos by their deterministic fields. ExePathResolved is
-// deliberately excluded so that expectations that ignore it still align with
-// the corresponding observed process.
-func (p ProcessInfo) Less(other ProcessInfo) bool {
-	if p.Name != other.Name {
-		return p.Name < other.Name
-	}
-	if p.ExePath != other.ExePath {
-		return p.ExePath < other.ExePath
-	}
-	if p.Uid != other.Uid {
-		return p.Uid < other.Uid
-	}
-	if p.Gid != other.Gid {
-		return p.Gid < other.Gid
-	}
-	if p.Pid != other.Pid {
-		return p.Pid < other.Pid
-	}
-	return p.Args < other.Args
-}
-
 type ProcessLineage struct {
 	Name          string
 	ExePath       string

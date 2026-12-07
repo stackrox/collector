@@ -53,8 +53,7 @@ loop:
 	for {
 		select {
 		case <-timer:
-			return collectorAssert.AssertSortedElementsMatchFunc(t, expected, s.Processes(containerID),
-				func(a, b types.ProcessInfo) bool { return a.Less(b) }, procsEqual)
+			return collectorAssert.AssertUnorderedElementsMatchFunc(t, expected, s.Processes(containerID), procsEqual)
 		case process := <-s.LiveProcesses():
 			if process.GetContainerId() != containerID {
 				continue loop

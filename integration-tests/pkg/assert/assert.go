@@ -3,7 +3,6 @@ package assert
 import (
 	"encoding/json"
 	"fmt"
-	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -76,15 +75,29 @@ func ElementsMatchFunc[N any](expected []N, actual []N, equal func(a, b N) bool)
 	return true
 }
 
-// SortedElementsMatchFunc copies both lists, sorts them using less, and then
-// compares them element-wise with equal.
-func SortedElementsMatchFunc[N any](
-	expected []N, actual []N, less func(a, b N) bool, equal func(a, b N) bool) bool {
-	expectedSorted := append([]N(nil), expected...)
-	actualSorted := append([]N(nil), actual...)
-	sort.Slice(expectedSorted, func(i, j int) bool { return less(expectedSorted[i], expectedSorted[j]) })
-	sort.Slice(actualSorted, func(i, j int) bool { return less(actualSorted[i], actualSorted[j]) })
-	return ElementsMatchFunc(expectedSorted, actualSorted, equal)
+// UnorderedElementsMatchFunc reports whether expected and actual contain the
+// same elements under equal, regardless of order. equal must define an
+// equivalence relation.
+func UnorderedElementsMatchFunc[N any](expected []N, actual []N, equal func(a, b N) bool) bool {
+	if len(expected) != len(actual) {
+		return false
+	}
+
+	matched := make([]bool, len(actual))
+	for _, e := range expected {
+		found := false
+		for i, a := range actual {
+			if !matched[i] && equal(e, a) {
+				matched[i] = true
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }
 
 func ListsToAssertMsg[N any](expected []N, actual []N) string {
@@ -104,9 +117,9 @@ func AssertElementsMatchFunc[N any](t *testing.T, expected []N, actual []N, equa
 	return match
 }
 
-func AssertSortedElementsMatchFunc[N any](
-	t *testing.T, expected []N, actual []N, less func(a, b N) bool, equal func(a, b N) bool) bool {
-	match := SortedElementsMatchFunc(expected, actual, less, equal)
+func AssertUnorderedElementsMatchFunc[N any](
+	t *testing.T, expected []N, actual []N, equal func(a, b N) bool) bool {
+	match := UnorderedElementsMatchFunc(expected, actual, equal)
 	if !match {
 		assertMsg := ListsToAssertMsg(expected, actual)
 		assert.Fail(t, assertMsg)
