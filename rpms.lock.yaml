@@ -3428,10 +3428,10 @@ arches:
     name: zstd
     evr: 1.4.4-1.el8
   module_metadata:
-  - url: https://cdn.redhat.com/content/dist/rhel8/8/aarch64/appstream/os/repodata/19b7b2b441c65f4c1ace5719bf7a71127c2b006f7e0b95d153f4cac41886dd54-modules.yaml.gz
+  - url: https://cdn.redhat.com/content/dist/rhel8/8/aarch64/appstream/os/repodata/a9fd34c521851c9f610e631b1b6178d40b909b4a6abb0fae455bb9db78509ea9-modules.yaml.gz
     repoid: rhel-8-for-aarch64-appstream-rpms
     size: 879587
-    checksum: sha256:19b7b2b441c65f4c1ace5719bf7a71127c2b006f7e0b95d153f4cac41886dd54
+    checksum: sha256:a9fd34c521851c9f610e631b1b6178d40b909b4a6abb0fae455bb9db78509ea9
 - arch: ppc64le
   packages:
   - url: https://cdn.redhat.com/content/dist/rhel8/8/ppc64le/appstream/os/Packages/a/autoconf-2.69-29.el8_10.1.noarch.rpm
@@ -6871,10 +6871,10 @@ arches:
     name: zstd
     evr: 1.4.4-1.el8
   module_metadata:
-  - url: https://cdn.redhat.com/content/dist/rhel8/8/ppc64le/appstream/os/repodata/e722e1d71264dac8632dd8a27eb71594daec3a65b16a39d6f700923af6d8597d-modules.yaml.gz
+  - url: https://cdn.redhat.com/content/dist/rhel8/8/ppc64le/appstream/os/repodata/2aad56bbf9197da0135f6a7260406259a6561080afacfe2b576120d387fa05b0-modules.yaml.gz
     repoid: rhel-8-for-ppc64le-appstream-rpms
     size: 876687
-    checksum: sha256:e722e1d71264dac8632dd8a27eb71594daec3a65b16a39d6f700923af6d8597d
+    checksum: sha256:2aad56bbf9197da0135f6a7260406259a6561080afacfe2b576120d387fa05b0
 - arch: s390x
   packages:
   - url: https://cdn.redhat.com/content/dist/rhel8/8/s390x/appstream/os/Packages/a/autoconf-2.69-29.el8_10.1.noarch.rpm
@@ -10155,10 +10155,10 @@ arches:
     name: zstd
     evr: 1.4.4-1.el8
   module_metadata:
-  - url: https://cdn.redhat.com/content/dist/rhel8/8/s390x/appstream/os/repodata/88145f1b5b1af4428e9b397af37a7edfae98bb3aa6baa4f3080f5480ddcee9cb-modules.yaml.gz
+  - url: https://cdn.redhat.com/content/dist/rhel8/8/s390x/appstream/os/repodata/3bdec0b29af765e96bb8d1cf9a17a13a7687567faefa13aa44f2e2076378b4b4-modules.yaml.gz
     repoid: rhel-8-for-s390x-appstream-rpms
     size: 878033
-    checksum: sha256:88145f1b5b1af4428e9b397af37a7edfae98bb3aa6baa4f3080f5480ddcee9cb
+    checksum: sha256:3bdec0b29af765e96bb8d1cf9a17a13a7687567faefa13aa44f2e2076378b4b4
 - arch: x86_64
   packages:
   - url: https://cdn.redhat.com/content/dist/rhel8/8/x86_64/appstream/os/Packages/a/autoconf-2.69-29.el8_10.1.noarch.rpm
@@ -13571,7 +13571,7 @@ arches:
     name: zstd
     evr: 1.4.4-1.el8
   module_metadata:
-  - url: https://cdn.redhat.com/content/dist/rhel8/8/x86_64/appstream/os/repodata/10ac83879bb7a82f5a9992d0d86cf3d9491e33a79bac959c71a51ae6a0e9de79-modules.yaml.gz
+  - url: https://cdn.redhat.com/content/dist/rhel8/8/x86_64/appstream/os/repodata/d6b79883a05df4b45338bd560a749bdd92b196eaa8dc11c2eebc4d38e205cdc0-modules.yaml.gz
     repoid: rhel-8-for-x86_64-appstream-rpms
     size: 903243
-    checksum: sha256:10ac83879bb7a82f5a9992d0d86cf3d9491e33a79bac959c71a51ae6a0e9de79
+    checksum: sha256:d6b79883a05df4b45338bd560a749bdd92b196eaa8dc11c2eebc4d38e205cdc0
