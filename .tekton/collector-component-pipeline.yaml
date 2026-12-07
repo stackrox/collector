@@ -36,7 +36,7 @@ spec:
       - name: name
         value: post-bigquery-metrics
       - name: bundle
-        value: quay.io/rhacs-eng/konflux-tasks:latest@sha256:d6deb36243403122dd484f490d6d332b102ca2e51d44fb5fc6a8abb989bfd988
+        value: quay.io/rhacs-eng/konflux-tasks:latest@sha256:d863ad368929b9ed35d9d116c3128765cc0fcee233cbc051b8059cacc20014af
       - name: kind
         value: task
       resolver: bundles
@@ -212,7 +212,7 @@ spec:
       - name: name
         value: determine-image-expiration
       - name: bundle
-        value: quay.io/rhacs-eng/konflux-tasks:latest@sha256:d6deb36243403122dd484f490d6d332b102ca2e51d44fb5fc6a8abb989bfd988
+        value: quay.io/rhacs-eng/konflux-tasks:latest@sha256:d863ad368929b9ed35d9d116c3128765cc0fcee233cbc051b8059cacc20014af
       - name: kind
         value: task
       resolver: bundles
@@ -228,7 +228,7 @@ spec:
       - name: name
         value: determine-image-tag
       - name: bundle
-        value: quay.io/rhacs-eng/konflux-tasks:latest@sha256:d6deb36243403122dd484f490d6d332b102ca2e51d44fb5fc6a8abb989bfd988
+        value: quay.io/rhacs-eng/konflux-tasks:latest@sha256:d863ad368929b9ed35d9d116c3128765cc0fcee233cbc051b8059cacc20014af
       - name: kind
         value: task
       resolver: bundles
@@ -582,7 +582,7 @@ spec:
       - name: name
         value: verify-pq-crypto-policies
       - name: bundle
-        value: quay.io/rhacs-eng/konflux-tasks:latest@sha256:d6deb36243403122dd484f490d6d332b102ca2e51d44fb5fc6a8abb989bfd988
+        value: quay.io/rhacs-eng/konflux-tasks:latest@sha256:d863ad368929b9ed35d9d116c3128765cc0fcee233cbc051b8059cacc20014af
       - name: kind
         value: task
       resolver: bundles
