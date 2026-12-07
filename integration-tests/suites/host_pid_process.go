@@ -69,7 +69,8 @@ func (s *HostPidProcessTestSuite) TestHostPidProcesses() {
 		},
 	}
 
-	s.Sensor().ExpectProcessesDontCompareResolvedExePath(s.T(), s.containerID, 30*time.Second, expectedProcesses...)
+	s.Sensor().ExpectProcessesFunc(s.T(), s.containerID, 30*time.Second,
+		types.EqualProcessesIgnoringResolvedExePath, expectedProcesses...)
 }
 
 // TestNoHostProcesses verifies that host processes (those not in any

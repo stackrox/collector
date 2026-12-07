@@ -10,26 +10,35 @@ type ProcessInfo struct {
 	Args            string
 }
 
-// NormalizeProcess returns a copy of process whose fields are normalized for
-// comparison. When compareResolvedExePath is false, ExePathResolved is cleared
-// so it does not participate in the comparison.
-func NormalizeProcess(process ProcessInfo, compareResolvedExePath bool) ProcessInfo {
-	if !compareResolvedExePath {
-		process.ExePathResolved = ""
-	}
-	return process
+// EqualProcessesIgnoringResolvedExePath reports whether a and b are equal,
+// ignoring the resolved executable path, which is not reported in all
+// configurations.
+func EqualProcessesIgnoringResolvedExePath(a, b ProcessInfo) bool {
+	a.ExePathResolved = ""
+	b.ExePathResolved = ""
+	return a == b
 }
 
-// NormalizeProcesses returns copies of processes normalized for comparison.
-func NormalizeProcesses(processes []ProcessInfo, compareResolvedExePath bool) []ProcessInfo {
-	if compareResolvedExePath {
-		return processes
+// Less orders process infos by their deterministic fields. ExePathResolved is
+// deliberately excluded so that expectations that ignore it still align with
+// the corresponding observed process.
+func (p ProcessInfo) Less(other ProcessInfo) bool {
+	if p.Name != other.Name {
+		return p.Name < other.Name
 	}
-	normalized := make([]ProcessInfo, len(processes))
-	for i, p := range processes {
-		normalized[i] = NormalizeProcess(p, false)
+	if p.ExePath != other.ExePath {
+		return p.ExePath < other.ExePath
 	}
-	return normalized
+	if p.Uid != other.Uid {
+		return p.Uid < other.Uid
+	}
+	if p.Gid != other.Gid {
+		return p.Gid < other.Gid
+	}
+	if p.Pid != other.Pid {
+		return p.Pid < other.Pid
+	}
+	return p.Args < other.Args
 }
 
 type ProcessLineage struct {

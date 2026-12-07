@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/thoas/go-funk"
 
+	collectorAssert "github.com/stackrox/collector/integration-tests/pkg/assert"
 	"github.com/stackrox/collector/integration-tests/pkg/types"
 )
 
@@ -23,27 +24,22 @@ func (s *MockSensor) WaitProcessesN(containerID string, timeout time.Duration, n
 
 func (s *MockSensor) ExpectProcesses(
 	t *testing.T, containerID string, timeout time.Duration, expected ...types.ProcessInfo) bool {
-	return s.expectProcesses(t, containerID, timeout, true, expected...)
+	return s.ExpectProcessesFunc(t, containerID, timeout,
+		func(a, b types.ProcessInfo) bool { return a == b }, expected...)
 }
 
-// ExpectProcessesDontCompareResolvedExePath behaves like ExpectProcesses but
-// ignores ExePathResolved, for callers that do not want to assert it.
-func (s *MockSensor) ExpectProcessesDontCompareResolvedExePath(
-	t *testing.T, containerID string, timeout time.Duration, expected ...types.ProcessInfo) bool {
-	return s.expectProcesses(t, containerID, timeout, false, expected...)
-}
-
-func (s *MockSensor) expectProcesses(
+// ExpectProcessesFunc waits up to the timeout for the gRPC server to receive
+// the expected processes, using procsEqual to decide whether two processes
+// match. It lets each caller define which fields it wants to compare.
+func (s *MockSensor) ExpectProcessesFunc(
 	t *testing.T,
 	containerID string,
 	timeout time.Duration,
-	compareResolvedExePath bool,
+	procsEqual func(a, b types.ProcessInfo) bool,
 	expected ...types.ProcessInfo) bool {
-	expected = types.NormalizeProcesses(expected, compareResolvedExePath)
-
 	// might have already seen some of the events
 	to_find := funk.Filter(expected, func(x types.ProcessInfo) bool {
-		return !s.hasProcess(containerID, x, compareResolvedExePath)
+		return !s.hasProcess(containerID, x, procsEqual)
 	}).([]types.ProcessInfo)
 
 	if len(to_find) == 0 {
@@ -57,14 +53,14 @@ loop:
 	for {
 		select {
 		case <-timer:
-			actual := types.NormalizeProcesses(s.Processes(containerID), compareResolvedExePath)
-			return assert.ElementsMatch(t, expected, actual, "Not all processes received")
+			return collectorAssert.AssertSortedElementsMatchFunc(t, expected, s.Processes(containerID),
+				func(a, b types.ProcessInfo) bool { return a.Less(b) }, procsEqual)
 		case process := <-s.LiveProcesses():
 			if process.GetContainerId() != containerID {
 				continue loop
 			}
 
-			info := types.NormalizeProcess(types.ProcessInfo{
+			info := types.ProcessInfo{
 				Name:            process.GetName(),
 				ExePath:         process.GetExecFilePath(),
 				ExePathResolved: process.GetExecFilePathResolved(),
@@ -72,10 +68,10 @@ loop:
 				Uid:  int(process.GetUid()),
 				Gid:  int(process.GetGid()),
 				Args: process.GetArgs(),
-			}, compareResolvedExePath)
+			}
 
 			to_find = funk.Filter(to_find, func(x types.ProcessInfo) bool {
-				return x != info
+				return !procsEqual(x, info)
 			}).([]types.ProcessInfo)
 
 			if len(to_find) == 0 {
@@ -85,12 +81,12 @@ loop:
 	}
 }
 
-func (s *MockSensor) hasProcess(containerID string, process types.ProcessInfo, compareResolvedExePath bool) bool {
-	if compareResolvedExePath {
-		return s.HasProcess(containerID, process)
-	}
+func (s *MockSensor) hasProcess(
+	containerID string,
+	process types.ProcessInfo,
+	procsEqual func(a, b types.ProcessInfo) bool) bool {
 	for _, p := range s.Processes(containerID) {
-		if types.NormalizeProcess(p, false) == process {
+		if procsEqual(process, p) {
 			return true
 		}
 	}

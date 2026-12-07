@@ -129,7 +129,8 @@ func (s *ProcessNetworkTestSuite) TestProcessViz() {
 		},
 	}
 
-	s.Sensor().ExpectProcessesDontCompareResolvedExePath(s.T(), s.serverContainer, 10*time.Second, expectedProcesses...)
+	s.Sensor().ExpectProcessesFunc(s.T(), s.serverContainer, 10*time.Second,
+		types.EqualProcessesIgnoringResolvedExePath, expectedProcesses...)
 }
 
 // TestProcessResolvedExePath verifies that the kernel-resolved executable path

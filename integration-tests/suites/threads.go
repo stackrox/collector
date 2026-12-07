@@ -47,8 +47,8 @@ func (s *ThreadsTestSuite) TestThreadExec() {
 			},
 		}
 
-		s.Sensor().ExpectProcessesDontCompareResolvedExePath(s.T(), common.ContainerShortID(containerID),
-			10*time.Second, expectedProcesses...)
+		s.Sensor().ExpectProcessesFunc(s.T(), common.ContainerShortID(containerID),
+			10*time.Second, types.EqualProcessesIgnoringResolvedExePath, expectedProcesses...)
 
 		logs, err := s.containerLogs("perf-event-open")
 		if err != nil {
