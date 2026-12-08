@@ -82,7 +82,6 @@ func ElementsMatchFunc[N any](expected []N, actual []N, equal func(a, b N) bool)
 // function. This would add complexity and the possibility that there would be
 // an inconsistency between the equal and less functions. The number of elements is
 // expected to be small so efficiency is not a major concern.
-
 func UnorderedElementsMatchFunc[N any](expected []N, actual []N, equal func(a, b N) bool) bool {
 	if len(expected) != len(actual) {
 		return false
