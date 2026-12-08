@@ -52,14 +52,6 @@ spec:
     value:
     # X.Y in the cpe label must be adjusted for every version stream.
     - "cpe=cpe:/a:redhat:advanced_cluster_security:4.11::el9"
-  - name: build-platforms
-    value:
-    # Same as the collector-component-pipeline default, except that amd64 and arm64 builds
-    # use builders with a larger disk to give extra headroom for image layers.
-    - linux-d160-m2xlarge/amd64
-    - linux-d160-m2xlarge/arm64
-    - linux/ppc64le
-    - linux/s390x
 
   workspaces:
   - name: git-auth
