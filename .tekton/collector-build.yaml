@@ -56,8 +56,8 @@ spec:
     value:
     # Same as the collector-component-pipeline default, except that amd64 and arm64 builds
     # use builders with a larger disk to give extra headroom for image layers.
-    - linux-d160-c2xlarge/amd64
-    - linux-d160-c2xlarge/arm64
+    - linux-d160-m2xlarge/amd64
+    - linux-d160-m2xlarge/arm64
     - linux/ppc64le
     - linux/s390x
 
