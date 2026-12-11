@@ -137,6 +137,7 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
 
   std::optional<std::string> name_sanitized;
   std::optional<std::string> exepath_sanitized;
+  std::optional<std::string> exepath_resolved_sanitized;
 
   if (name) {
     name_sanitized = SanitizedUTF8(*name);
@@ -144,6 +145,10 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
 
   if (exepath) {
     exepath_sanitized = SanitizedUTF8(*exepath);
+  }
+
+  if (exepath_resolved) {
+    exepath_resolved_sanitized = SanitizedUTF8(*exepath_resolved);
   }
 
   // set name (if name is missing or empty, try to use exec_file_path)
@@ -162,7 +167,6 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
 
   // set exec_file_path_resolved (kernel-resolved path, when available)
   if (exepath_resolved && !exepath_resolved->empty()) {
-    auto exepath_resolved_sanitized = SanitizedUTF8(*exepath_resolved);
     signal->set_exec_file_path_resolved(
         exepath_resolved_sanitized ? *exepath_resolved_sanitized : *exepath_resolved);
   }
@@ -228,6 +232,8 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_threadinfo* tin
   auto name_sanitized = SanitizedUTF8(name);
   const auto& exepath = tinfo->m_exepath;
   auto exepath_sanitized = SanitizedUTF8(exepath);
+  const auto& exepath_resolved = tinfo->m_exepath_resolved;
+  auto exepath_resolved_sanitized = SanitizedUTF8(exepath_resolved);
 
   // set name (if name is missing or empty, try to use exec_file_path)
   if (!name.empty() && name != "<NA>") {
@@ -244,10 +250,9 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_threadinfo* tin
   }
 
   // set exec_file_path_resolved (kernel-resolved path, when available)
-  if (!tinfo->m_exepath_resolved.empty()) {
-    auto exepath_resolved_sanitized = SanitizedUTF8(tinfo->m_exepath_resolved);
+  if (!exepath_resolved.empty()) {
     signal->set_exec_file_path_resolved(
-        exepath_resolved_sanitized ? *exepath_resolved_sanitized : tinfo->m_exepath_resolved);
+        exepath_resolved_sanitized ? *exepath_resolved_sanitized : exepath_resolved);
   }
 
   // set the process as coming from a scrape as opposed to an exec
