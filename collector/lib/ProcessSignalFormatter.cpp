@@ -392,12 +392,21 @@ void ProcessSignalFormatter::GetProcessLineage(sinsp_threadinfo* tinfo,
       return false;
     }
 
+    const auto parent_exec_file_path_sanitized = SanitizedUTF8(pt->m_exepath);
+    const std::string& parent_exec_file_path =
+        parent_exec_file_path_sanitized ? *parent_exec_file_path_sanitized : pt->m_exepath;
+
     // Collapse parent child processes that have the same path
-    if (lineage.empty() || (lineage.back().parent_exec_file_path() != pt->m_exepath)) {
+    if (lineage.empty() || (lineage.back().parent_exec_file_path() != parent_exec_file_path)) {
+      const auto parent_exec_file_path_resolved_sanitized =
+          SanitizedUTF8(pt->m_exepath_resolved);
+
       LineageInfo info;
       info.set_parent_uid(pt->m_uid);
-      info.set_parent_exec_file_path(pt->m_exepath);
-      info.set_parent_exec_file_path_resolved(pt->m_exepath_resolved);
+      info.set_parent_exec_file_path(parent_exec_file_path);
+      info.set_parent_exec_file_path_resolved(parent_exec_file_path_resolved_sanitized
+                                                  ? *parent_exec_file_path_resolved_sanitized
+                                                  : pt->m_exepath_resolved);
       lineage.push_back(info);
     }
 
