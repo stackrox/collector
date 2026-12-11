@@ -76,12 +76,7 @@ func ElementsMatchFunc[N any](expected []N, actual []N, equal func(a, b N) bool)
 }
 
 // UnorderedElementsMatchFunc reports whether expected and actual contain the
-// same elements under equal, regardless of order. equal must define an
-// equivalence relation. A sort would be more efficient, but the downside would
-// be that a "Less" function would need to be defined to correspond to the equal
-// function. This would add complexity and the possibility that there would be
-// an inconsistency between the equal and less functions. The number of elements is
-// expected to be small so efficiency is not a major concern.
+// same elements under equal, regardless of order.
 func UnorderedElementsMatchFunc[N any](expected []N, actual []N, equal func(a, b N) bool) bool {
 	if len(expected) != len(actual) {
 		return false
