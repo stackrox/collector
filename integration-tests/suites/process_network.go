@@ -100,37 +100,40 @@ func (s *ProcessNetworkTestSuite) TearDownSuite() {
 func (s *ProcessNetworkTestSuite) TestProcessViz() {
 	expectedProcesses := []types.ProcessInfo{
 		types.ProcessInfo{
-			Name:    "ls",
-			ExePath: "/bin/ls",
-			Uid:     0,
-			Gid:     0,
-			Args:    "",
+			Name:            "ls",
+			ExePath:         "/bin/ls",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "",
 		},
 		types.ProcessInfo{
-			Name:    "nginx",
-			ExePath: "/usr/sbin/nginx",
-			Uid:     0,
-			Gid:     0,
-			Args:    "-g daemon off;",
+			Name:            "nginx",
+			ExePath:         "/usr/sbin/nginx",
+			ExePathResolved: "/usr/sbin/nginx",
+			Uid:             0,
+			Gid:             0,
+			Args:            "-g daemon off;",
 		},
 		types.ProcessInfo{
-			Name:    "sh",
-			ExePath: "/bin/sh",
-			Uid:     0,
-			Gid:     0,
-			Args:    "-c ls",
+			Name:            "sh",
+			ExePath:         "/bin/sh",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "-c ls",
 		},
 		types.ProcessInfo{
-			Name:    "sleep",
-			ExePath: "/bin/sleep",
-			Uid:     0,
-			Gid:     0,
-			Args:    "5",
+			Name:            "sleep",
+			ExePath:         "/bin/sleep",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "5",
 		},
 	}
 
-	s.Sensor().ExpectProcessesFunc(s.T(), s.serverContainer, 10*time.Second,
-		types.EqualProcessesIgnoringResolvedExePath, expectedProcesses...)
+	s.Sensor().ExpectProcesses(s.T(), s.serverContainer, 10*time.Second, expectedProcesses...)
 }
 
 // TestProcessResolvedExePath verifies that the kernel-resolved executable path

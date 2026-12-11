@@ -54,23 +54,24 @@ func (s *HostPidProcessTestSuite) TearDownSuite() {
 func (s *HostPidProcessTestSuite) TestHostPidProcesses() {
 	expectedProcesses := []types.ProcessInfo{
 		{
-			Name:    "nginx",
-			ExePath: "/usr/sbin/nginx",
-			Uid:     0,
-			Gid:     0,
-			Args:    "-g daemon off;",
+			Name:            "nginx",
+			ExePath:         "/usr/sbin/nginx",
+			ExePathResolved: "/usr/sbin/nginx",
+			Uid:             0,
+			Gid:             0,
+			Args:            "-g daemon off;",
 		},
 		{
-			Name:    "sleep",
-			ExePath: "/bin/sleep",
-			Uid:     0,
-			Gid:     0,
-			Args:    "5",
+			Name:            "sleep",
+			ExePath:         "/bin/sleep",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "5",
 		},
 	}
 
-	s.Sensor().ExpectProcessesFunc(s.T(), s.containerID, 30*time.Second,
-		types.EqualProcessesIgnoringResolvedExePath, expectedProcesses...)
+	s.Sensor().ExpectProcesses(s.T(), s.containerID, 30*time.Second, expectedProcesses...)
 }
 
 // TestNoHostProcesses verifies that host processes (those not in any
