@@ -2,7 +2,7 @@ ARG BUILD_DIR=/build
 ARG CMAKE_BUILD_DIR=${BUILD_DIR}/cmake-build
 
 
-FROM registry.access.redhat.com/ubi8/ubi:latest@sha256:b02de79e6e3a700f8b0d11045ef49d5d507906af65254a72f6871567522d9ea4 AS builder
+FROM registry.access.redhat.com/ubi8/ubi:latest@sha256:97884199d05727fd9d36ce51885a80a2f96a4184b45045be9f44d244b90af1d9 AS builder
 
 RUN dnf -y install --nobest --allowerasing \
         make \
@@ -79,7 +79,7 @@ RUN ctest --no-tests=error -V --test-dir "${CMAKE_BUILD_DIR}"
 RUN strip -v --strip-unneeded "${CMAKE_BUILD_DIR}/collector/collector"
 
 
-FROM registry.access.redhat.com/ubi8/ubi-minimal:latest@sha256:4d017cb1be3b8696a6e61371a5e9e5979df879d13de9a9ff2675d43ba574bbec
+FROM registry.access.redhat.com/ubi8/ubi-minimal:latest@sha256:732ff27c1d7fcb9e94a7cc828efaa9c71d4c0345929bf566952a70a309b2aea9
 
 RUN microdnf -y install --nobest \
       tbb \
