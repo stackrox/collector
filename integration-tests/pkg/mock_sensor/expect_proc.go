@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/thoas/go-funk"
 
+	collectorAssert "github.com/stackrox/collector/integration-tests/pkg/assert"
 	"github.com/stackrox/collector/integration-tests/pkg/types"
 )
 
@@ -23,10 +24,22 @@ func (s *MockSensor) WaitProcessesN(containerID string, timeout time.Duration, n
 
 func (s *MockSensor) ExpectProcesses(
 	t *testing.T, containerID string, timeout time.Duration, expected ...types.ProcessInfo) bool {
+	return s.ExpectProcessesFunc(t, containerID, timeout,
+		func(a, b types.ProcessInfo) bool { return a == b }, expected...)
+}
 
+// ExpectProcessesFunc waits up to the timeout for the gRPC server to receive
+// the expected processes, using procsEqual to decide whether two processes
+// match. It lets each caller define which fields it wants to compare.
+func (s *MockSensor) ExpectProcessesFunc(
+	t *testing.T,
+	containerID string,
+	timeout time.Duration,
+	procsEqual func(a, b types.ProcessInfo) bool,
+	expected ...types.ProcessInfo) bool {
 	// might have already seen some of the events
 	to_find := funk.Filter(expected, func(x types.ProcessInfo) bool {
-		return !s.HasProcess(containerID, x)
+		return !s.hasProcess(containerID, x, procsEqual)
 	}).([]types.ProcessInfo)
 
 	if len(to_find) == 0 {
@@ -40,15 +53,16 @@ loop:
 	for {
 		select {
 		case <-timer:
-			return assert.ElementsMatch(t, expected, s.Processes(containerID), "Not all processes received")
+			return collectorAssert.AssertUnorderedElementsMatchFunc(t, expected, s.Processes(containerID), procsEqual)
 		case process := <-s.LiveProcesses():
 			if process.GetContainerId() != containerID {
 				continue loop
 			}
 
 			info := types.ProcessInfo{
-				Name:    process.GetName(),
-				ExePath: process.GetExecFilePath(),
+				Name:            process.GetName(),
+				ExePath:         process.GetExecFilePath(),
+				ExePathResolved: process.GetExecFilePathResolved(),
 				// Pid:     int(process.GetPid()),
 				Uid:  int(process.GetUid()),
 				Gid:  int(process.GetGid()),
@@ -56,7 +70,7 @@ loop:
 			}
 
 			to_find = funk.Filter(to_find, func(x types.ProcessInfo) bool {
-				return x != info
+				return !procsEqual(x, info)
 			}).([]types.ProcessInfo)
 
 			if len(to_find) == 0 {
@@ -64,6 +78,18 @@ loop:
 			}
 		}
 	}
+}
+
+func (s *MockSensor) hasProcess(
+	containerID string,
+	process types.ProcessInfo,
+	procsEqual func(a, b types.ProcessInfo) bool) bool {
+	for _, p := range s.Processes(containerID) {
+		if procsEqual(process, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *MockSensor) ExpectLineages(t *testing.T, containerID string, timeout time.Duration, processName string, expected ...types.ProcessLineage) bool {
