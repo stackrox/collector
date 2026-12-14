@@ -115,7 +115,7 @@ func (s *ProcessNetworkTestSuite) TestProcessViz() {
 		types.ProcessInfo{
 			Name:            "nginx",
 			ExePath:         "/usr/sbin/nginx",
-			ExePathResolved: "/usr/sbin/nginx",
+			ExePathResolved: "",
 			Uid:             0,
 			Gid:             0,
 			Args:            "-g daemon off;",
@@ -142,8 +142,8 @@ func (s *ProcessNetworkTestSuite) TestProcessViz() {
 }
 
 // TestProcessResolvedExePath verifies that the kernel-resolved executable path
-// is reported alongside the invoked one: /bin/sleep is a busybox symlink in the
-// alpine image, while /bin/busybox is invoked directly.
+// is reported only when it differs from the invoked one: /bin/sleep is a
+// busybox symlink in the alpine image, while /bin/busybox is invoked directly.
 func (s *ProcessNetworkTestSuite) TestProcessResolvedExePath() {
 	s.Sensor().ExpectProcesses(s.T(), s.clientContainer, 10*time.Second,
 		types.ProcessInfo{
@@ -159,7 +159,7 @@ func (s *ProcessNetworkTestSuite) TestProcessResolvedExePath() {
 		types.ProcessInfo{
 			Name:            "busybox",
 			ExePath:         "/bin/busybox",
-			ExePathResolved: "/bin/busybox",
+			ExePathResolved: "",
 			Uid:             0,
 			Gid:             0,
 			Args:            "sleep 300",
