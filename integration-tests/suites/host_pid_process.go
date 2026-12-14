@@ -16,12 +16,13 @@ import (
 // detection to avoid silently dropping these events.
 type HostPidProcessTestSuite struct {
 	IntegrationTestSuiteBase
-	containerID string
+	containerID           string
+	resolvedExePathConfig string
 }
 
 func (s *HostPidProcessTestSuite) SetupSuite() {
 	s.RegisterCleanup("host-pid-nginx")
-	s.StartCollector(false, nil)
+	s.resolvedExePathConfig = s.startCollectorWithResolvedExePath("host-pid-runtime-config.yaml")
 
 	imageStore := config.Images()
 	image := imageStore.QaImageByKey("qa-nginx")
@@ -46,6 +47,7 @@ func (s *HostPidProcessTestSuite) SetupSuite() {
 }
 
 func (s *HostPidProcessTestSuite) TearDownSuite() {
+	s.deleteFile(s.resolvedExePathConfig)
 	s.WritePerfResults()
 }
 

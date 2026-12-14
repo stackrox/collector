@@ -173,6 +173,10 @@ will give all details for all the outgoing connections and aggregate the incomin
 be particularly useful to limit the load resulting from enabling external-IPs.
 Default value: `BOTH`
 
+* `processes.enableResolvedExePath: true | false`: enable or disable reporting of the
+kernel-resolved executable path in process signals and their lineage.
+Default value: `false` (resolved paths are not reported)
+
 * `networking.maxConnectionsPerMinute: <int>`: set a limit on the number of connections that can
 be reported per container and per minute.
 Default value: 2048
