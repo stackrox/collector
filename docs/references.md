@@ -174,7 +174,8 @@ be particularly useful to limit the load resulting from enabling external-IPs.
 Default value: `BOTH`
 
 * `processes.enableResolvedExePath: true | false`: enable or disable reporting of the
-kernel-resolved executable path in process signals and their lineage.
+kernel-resolved executable path in process signals and their lineage. The resolved path
+is only reported when it differs from the invoked path.
 Default value: `false` (resolved paths are not reported)
 
 * `networking.maxConnectionsPerMinute: <int>`: set a limit on the number of connections that can

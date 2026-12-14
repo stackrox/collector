@@ -58,7 +58,7 @@ func (s *HostPidProcessTestSuite) TestHostPidProcesses() {
 		{
 			Name:            "nginx",
 			ExePath:         "/usr/sbin/nginx",
-			ExePathResolved: "/usr/sbin/nginx",
+			ExePathResolved: "",
 			Uid:             0,
 			Gid:             0,
 			Args:            "-g daemon off;",
