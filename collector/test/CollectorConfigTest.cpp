@@ -109,6 +109,20 @@ TEST(CollectorConfigTest, TestSetRuntimeConfig) {
   EXPECT_NE(std::nullopt, config.GetRuntimeConfig());
 }
 
+TEST(CollectorConfigTest, TestEnableResolvedExePathRuntimeConfig) {
+  MockCollectorConfig config;
+
+  EXPECT_FALSE(config.EnableResolvedExePath());
+
+  sensor::CollectorConfig runtime_config;
+  config.SetRuntimeConfig(runtime_config);
+  EXPECT_FALSE(config.EnableResolvedExePath());
+
+  runtime_config.mutable_processes()->set_enable_resolved_exe_path(true);
+  config.SetRuntimeConfig(runtime_config);
+  EXPECT_TRUE(config.EnableResolvedExePath());
+}
+
 TEST(CollectorConfigTest, TestEnableExternalIpsFeatureFlag) {
   MockCollectorConfig config;
 

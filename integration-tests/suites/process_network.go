@@ -14,12 +14,13 @@ import (
 
 type ProcessNetworkTestSuite struct {
 	IntegrationTestSuiteBase
-	clientContainer string
-	clientIP        string
-	directSleeper   string
-	serverContainer string
-	serverIP        string
-	serverPort      uint32
+	clientContainer       string
+	clientIP              string
+	directSleeper         string
+	resolvedExePathConfig string
+	serverContainer       string
+	serverIP              string
+	serverPort            uint32
 }
 
 // Launches collector
@@ -28,7 +29,7 @@ type ProcessNetworkTestSuite struct {
 // Execs into nginx and does a sleep
 func (s *ProcessNetworkTestSuite) SetupSuite() {
 	s.RegisterCleanup("nginx", "nginx-curl", "nginx-curl-direct")
-	s.StartCollector(false, nil)
+	s.resolvedExePathConfig = s.startCollectorWithResolvedExePath("process-network-runtime-config.yaml")
 
 	image_store := config.Images()
 
@@ -94,6 +95,7 @@ func (s *ProcessNetworkTestSuite) SetupSuite() {
 }
 
 func (s *ProcessNetworkTestSuite) TearDownSuite() {
+	s.deleteFile(s.resolvedExePathConfig)
 	s.WritePerfResults()
 }
 
