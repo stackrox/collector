@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/stackrox/collector/integration-tests/pkg/collector"
 	"github.com/stackrox/collector/integration-tests/pkg/common"
 	"github.com/stackrox/collector/integration-tests/pkg/config"
 	"github.com/stackrox/collector/integration-tests/pkg/types"
@@ -14,13 +15,12 @@ import (
 
 type ProcessNetworkTestSuite struct {
 	IntegrationTestSuiteBase
-	clientContainer       string
-	clientIP              string
-	directSleeper         string
-	resolvedExePathConfig string
-	serverContainer       string
-	serverIP              string
-	serverPort            uint32
+	clientContainer string
+	clientIP        string
+	directSleeper   string
+	serverContainer string
+	serverIP        string
+	serverPort      uint32
 }
 
 // Launches collector
@@ -29,7 +29,10 @@ type ProcessNetworkTestSuite struct {
 // Execs into nginx and does a sleep
 func (s *ProcessNetworkTestSuite) SetupSuite() {
 	s.RegisterCleanup("nginx", "nginx-curl", "nginx-curl-direct")
-	s.resolvedExePathConfig = s.startCollectorWithResolvedExePath("process-network-runtime-config.yaml")
+	var runtimeConfig types.RuntimeConfig
+	runtimeConfig.Processes.EnableResolvedExePath = true
+	s.Require().NoError(collector.WriteRuntimeConfig(runtimeConfig))
+	s.StartCollector(false, nil)
 
 	image_store := config.Images()
 
@@ -95,7 +98,7 @@ func (s *ProcessNetworkTestSuite) SetupSuite() {
 }
 
 func (s *ProcessNetworkTestSuite) TearDownSuite() {
-	s.deleteFile(s.resolvedExePathConfig)
+	s.deleteFile(collector.RuntimeConfigFile)
 	s.WritePerfResults()
 }
 

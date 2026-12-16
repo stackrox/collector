@@ -3,6 +3,7 @@ package suites
 import (
 	"time"
 
+	"github.com/stackrox/collector/integration-tests/pkg/collector"
 	"github.com/stackrox/collector/integration-tests/pkg/common"
 	"github.com/stackrox/collector/integration-tests/pkg/config"
 	"github.com/stackrox/collector/integration-tests/pkg/types"
@@ -16,13 +17,15 @@ import (
 // detection to avoid silently dropping these events.
 type HostPidProcessTestSuite struct {
 	IntegrationTestSuiteBase
-	containerID           string
-	resolvedExePathConfig string
+	containerID string
 }
 
 func (s *HostPidProcessTestSuite) SetupSuite() {
 	s.RegisterCleanup("host-pid-nginx")
-	s.resolvedExePathConfig = s.startCollectorWithResolvedExePath("host-pid-runtime-config.yaml")
+	var runtimeConfig types.RuntimeConfig
+	runtimeConfig.Processes.EnableResolvedExePath = true
+	s.Require().NoError(collector.WriteRuntimeConfig(runtimeConfig))
+	s.StartCollector(false, nil)
 
 	imageStore := config.Images()
 	image := imageStore.QaImageByKey("qa-nginx")
@@ -47,7 +50,7 @@ func (s *HostPidProcessTestSuite) SetupSuite() {
 }
 
 func (s *HostPidProcessTestSuite) TearDownSuite() {
-	s.deleteFile(s.resolvedExePathConfig)
+	s.deleteFile(collector.RuntimeConfigFile)
 	s.WritePerfResults()
 }
 
