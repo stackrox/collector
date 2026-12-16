@@ -54,7 +54,7 @@ virtual_machines:
   rhel-ppc64le:
     project: rhel-ppc64le-cloud
     arch: ppc64le
-    ssh_key_file: "~/.ssh/acs-ppc64le-rsa.prv"
+    ssh_key_file: "~/.ssh/acs-ppc64le-rsa"
     images:
       - rhel-88-05102023
 
