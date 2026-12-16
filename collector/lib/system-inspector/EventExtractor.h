@@ -137,6 +137,7 @@ class EventExtractor {
   TINFO_FIELD(comm);
   TINFO_FIELD(exe);
   TINFO_FIELD(exepath);
+  TINFO_FIELD(exepath_resolved);
   TINFO_FIELD(pid);
   TINFO_FIELD_RAW(uid, m_uid, uint32_t);
   TINFO_FIELD_RAW(gid, m_gid, uint32_t);

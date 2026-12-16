@@ -38,7 +38,9 @@ class ProcessSignalFormatter : public ProtoSignalFormatter<sensor::SignalStreamM
   const sensor::SignalStreamMessage* ToProtoMessage(sinsp_evt* event) override;
   const sensor::SignalStreamMessage* ToProtoMessage(sinsp_threadinfo* tinfo);
 
-  void GetProcessLineage(sinsp_threadinfo* tinfo, std::vector<LineageInfo>& lineage);
+  void GetProcessLineage(sinsp_threadinfo* tinfo,
+                         std::vector<LineageInfo>& lineage,
+                         bool report_resolved_exe_path);
 
  private:
   FRIEND_TEST(ProcessSignalFormatterTest, NoProcessArguments);

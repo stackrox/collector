@@ -14,6 +14,12 @@ namespace collector {
 using LineageInfo = ProcessSignalFormatter::LineageInfo;
 using namespace testing;
 
+static void SetEnableResolvedExePath(CollectorConfig& config, bool enable) {
+  sensor::CollectorConfig runtime_config;
+  runtime_config.mutable_processes()->set_enable_resolved_exe_path(enable);
+  config.SetRuntimeConfig(runtime_config);
+}
+
 class MockCollectorConfig : public CollectorConfig {
  public:
   MockCollectorConfig() = default;
@@ -34,7 +40,7 @@ TEST(ProcessSignalFormatterTest, NoProcessTest) {
   sinsp_threadinfo* tinfo = NULL;
   std::vector<LineageInfo> lineage;
 
-  processSignalFormatter.GetProcessLineage(tinfo, lineage);
+  processSignalFormatter.GetProcessLineage(tinfo, lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -68,7 +74,7 @@ TEST(ProcessSignalFormatterTest, ProcessWithoutParentTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo), false);
   std::vector<LineageInfo> lineage;
 
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(0, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(0, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -111,7 +117,7 @@ TEST(ProcessSignalFormatterTest, ProcessWithParentTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo2), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -155,7 +161,7 @@ TEST(ProcessSignalFormatterTest, ProcessWithParentWithPid0Test) {
   inspector->m_thread_manager->add_thread(std::move(tinfo2), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -198,7 +204,7 @@ TEST(ProcessSignalFormatterTest, ProcessWithParentWithSameNameTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo2), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -255,7 +261,7 @@ TEST(ProcessSignalFormatterTest, ProcessWithTwoParentsTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo3), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(4, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(4, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -315,7 +321,7 @@ TEST(ProcessSignalFormatterTest, ProcessWithTwoParentsWithTheSameNameTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo3), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(4, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(4, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -381,7 +387,7 @@ TEST(ProcessSignalFormatterTest, ProcessCollapseParentChildWithSameNameTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo4), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(5, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(5, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -447,7 +453,7 @@ TEST(ProcessSignalFormatterTest, ProcessCollapseParentChildWithSameName2Test) {
   inspector->m_thread_manager->add_thread(std::move(tinfo4), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(5, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(5, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -516,7 +522,7 @@ TEST(ProcessSignalFormatterTest, ProcessWithUnrelatedProcessTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo4), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(4, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(4, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -558,7 +564,7 @@ TEST(ProcessSignalFormatterTest, CountTwoCounterCallsTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo), false);
   std::vector<LineageInfo> lineage;
 
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(), lineage, config.EnableResolvedExePath());
 
   auto tinfo2 = inspector->get_threadinfo_factory().create();
   tinfo2->m_pid = 2;
@@ -571,7 +577,7 @@ TEST(ProcessSignalFormatterTest, CountTwoCounterCallsTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo2), false);
   std::vector<LineageInfo> lineage2;
 
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(2, true).get(), lineage2);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(2, true).get(), lineage2, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -628,7 +634,7 @@ TEST(ProcessSignalFormatterTest, Rox3377ProcessLineageWithNoVPidTest) {
   inspector->m_thread_manager->add_thread(std::move(tinfo3), false);
 
   std::vector<ProcessSignalFormatter::LineageInfo> lineage;
-  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(4, true).get(), lineage);
+  processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(4, true).get(), lineage, config.EnableResolvedExePath());
 
   int count = collector_stats.GetCounter(CollectorStats::process_lineage_counts);
   int total = collector_stats.GetCounter(CollectorStats::process_lineage_total);
@@ -720,6 +726,187 @@ TEST(ProcessSignalFormatterTest, NoProcessArguments) {
 
   auto signal = processSignalFormatter.CreateProcessSignal(evt.get());
   EXPECT_TRUE(signal->args().empty());
+}
+
+TEST(ProcessSignalFormatterTest, ResolvedExePathReporting) {
+  struct TestCase {
+    const char* name;
+    bool enable;
+    std::string exepath_resolved;
+    std::string expected_exepath_resolved;
+  };
+  const std::vector<TestCase> cases = {
+      {"enabled, different", true, "/usr/bin/sleep", "/usr/bin/sleep"},
+      {"enabled, same", true, "/tmp/sleep-link", ""},
+      {"disabled", false, "/usr/bin/sleep", ""},
+  };
+
+  for (const auto& test_case : cases) {
+    SCOPED_TRACE(test_case.name);
+
+    std::unique_ptr<sinsp> inspector(new sinsp());
+    CollectorConfig config;
+    SetEnableResolvedExePath(config, test_case.enable);
+    system_inspector::ContainerIDCache container_id_cache;
+
+    ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
+
+    auto tinfo = inspector->get_threadinfo_factory().create();
+    tinfo->m_pid = 3;
+    tinfo->m_tid = 3;
+    tinfo->m_ptid = -1;
+    tinfo->m_vpid = 0;
+    tinfo->m_uid = 42;
+    tinfo->m_comm = "sleep-link";
+    tinfo->m_exepath = "/tmp/sleep-link";
+    tinfo->m_exepath_resolved = test_case.exepath_resolved;
+
+    inspector->m_thread_manager->add_thread(std::move(tinfo), false);
+
+    const sensor::SignalStreamMessage* message =
+        processSignalFormatter.ToProtoMessage(inspector->m_thread_manager->find_thread(3, true).get());
+    ASSERT_NE(message, nullptr);
+
+    const auto& signal = message->signal().process_signal();
+    EXPECT_EQ(signal.exec_file_path(), "/tmp/sleep-link");
+    EXPECT_EQ(signal.exec_file_path_resolved(), test_case.expected_exepath_resolved);
+  }
+}
+
+TEST(ProcessSignalFormatterTest, MissingResolvedExePath) {
+  std::unique_ptr<sinsp> inspector(new sinsp());
+  CollectorConfig config;
+  SetEnableResolvedExePath(config, true);
+  system_inspector::ContainerIDCache container_id_cache;
+
+  ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
+
+  auto tinfo = inspector->get_threadinfo_factory().create();
+  tinfo->m_pid = 3;
+  tinfo->m_tid = 3;
+  tinfo->m_ptid = -1;
+  tinfo->m_vpid = 0;
+  tinfo->m_uid = 42;
+  tinfo->m_comm = "sleep";
+  tinfo->m_exepath = "/usr/bin/sleep";
+
+  inspector->m_thread_manager->add_thread(std::move(tinfo), false);
+
+  const sensor::SignalStreamMessage* message =
+      processSignalFormatter.ToProtoMessage(inspector->m_thread_manager->find_thread(3, true).get());
+  ASSERT_NE(message, nullptr);
+
+  const auto& signal = message->signal().process_signal();
+  EXPECT_EQ(signal.exec_file_path(), "/usr/bin/sleep");
+  EXPECT_EQ(signal.exec_file_path_resolved(), "");
+}
+
+TEST(ProcessSignalFormatterTest, EventResolvedExePathReporting) {
+  struct TestCase {
+    const char* name;
+    bool enable;
+    std::string exepath_resolved;
+    std::string expected_exepath_resolved;
+  };
+  const std::vector<TestCase> cases = {
+      {"enabled, different", true, "/usr/bin/sleep", "/usr/bin/sleep"},
+      {"enabled, same", true, "/tmp/sleep-link", ""},
+      {"disabled", false, "/usr/bin/sleep", ""},
+  };
+
+  for (const auto& test_case : cases) {
+    SCOPED_TRACE(test_case.name);
+
+    std::unique_ptr<sinsp> inspector(new sinsp());
+    CollectorConfig config;
+    SetEnableResolvedExePath(config, test_case.enable);
+    system_inspector::ContainerIDCache container_id_cache;
+
+    ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
+
+    auto tinfo = inspector->get_threadinfo_factory().create();
+    tinfo->m_pid = 3;
+    tinfo->m_tid = 3;
+    tinfo->m_ptid = -1;
+    tinfo->m_vpid = 0;
+    tinfo->m_uid = 42;
+    tinfo->m_comm = "sleep-link";
+    tinfo->m_exepath = "/tmp/sleep-link";
+    tinfo->m_exepath_resolved = test_case.exepath_resolved;
+
+    inspector->m_thread_manager->add_thread(std::move(tinfo), false);
+
+    sinsp_evt evt(inspector.get());
+    scap_evt s_evt{};
+    s_evt.type = PPME_SYSCALL_EXECVE_19_X;
+    s_evt.tid = 3;
+    evt.set_scap_evt(&s_evt);
+    evt.set_tinfo(inspector->m_thread_manager->find_thread(3, true).get());
+
+    const sensor::SignalStreamMessage* message = processSignalFormatter.ToProtoMessage(&evt);
+    ASSERT_NE(message, nullptr);
+
+    const auto& signal = message->signal().process_signal();
+    EXPECT_EQ(signal.exec_file_path(), "/tmp/sleep-link");
+    EXPECT_EQ(signal.exec_file_path_resolved(), test_case.expected_exepath_resolved);
+  }
+}
+
+TEST(ProcessSignalFormatterTest, LineageResolvedExePathReporting) {
+  struct TestCase {
+    const char* name;
+    bool enable;
+    std::string parent_exepath_resolved;
+    std::string expected_parent_exec_file_path_resolved;
+  };
+  const std::vector<TestCase> cases = {
+      {"enabled, different", true, "/usr/bin/asdf", "/usr/bin/asdf"},
+      {"enabled, same", true, "asdf", ""},
+      {"disabled", false, "/usr/bin/asdf", ""},
+  };
+
+  for (const auto& test_case : cases) {
+    SCOPED_TRACE(test_case.name);
+
+    std::unique_ptr<sinsp> inspector(new sinsp());
+    CollectorConfig config;
+    SetEnableResolvedExePath(config, test_case.enable);
+    system_inspector::ContainerIDCache container_id_cache;
+
+    ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
+
+    auto parent = inspector->get_threadinfo_factory().create();
+    parent->m_pid = 3;
+    parent->m_tid = 3;
+    parent->m_ptid = -1;
+    parent->m_vpid = 1;
+    parent->m_uid = 42;
+    parent->m_exepath = "asdf";
+    parent->m_exepath_resolved = test_case.parent_exepath_resolved;
+
+    auto child = inspector->get_threadinfo_factory().create();
+    child->m_pid = 1;
+    child->m_tid = 1;
+    child->m_ptid = 3;
+    child->m_vpid = 2;
+    child->m_uid = 7;
+    child->m_exepath = "qwerty";
+    child->m_exepath_resolved = "/usr/bin/qwerty";
+
+    inspector->m_thread_manager->add_thread(std::move(parent), false);
+    inspector->m_thread_manager->add_thread(std::move(child), false);
+
+    std::vector<LineageInfo> lineage;
+    processSignalFormatter.GetProcessLineage(inspector->m_thread_manager->find_thread(1, true).get(),
+                                             lineage, config.EnableResolvedExePath());
+
+    ASSERT_EQ(lineage.size(), 1);
+    EXPECT_EQ(lineage[0].parent_exec_file_path(), "asdf");
+    EXPECT_EQ(lineage[0].parent_exec_file_path_resolved(),
+              test_case.expected_parent_exec_file_path_resolved);
+  }
+
+  CollectorStats::Reset();
 }
 
 }  // namespace collector

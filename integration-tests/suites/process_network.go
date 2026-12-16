@@ -14,11 +14,13 @@ import (
 
 type ProcessNetworkTestSuite struct {
 	IntegrationTestSuiteBase
-	clientContainer string
-	clientIP        string
-	serverContainer string
-	serverIP        string
-	serverPort      uint32
+	clientContainer       string
+	clientIP              string
+	directSleeper         string
+	resolvedExePathConfig string
+	serverContainer       string
+	serverIP              string
+	serverPort            uint32
 }
 
 // Launches collector
@@ -26,8 +28,8 @@ type ProcessNetworkTestSuite struct {
 // Launches nginx container
 // Execs into nginx and does a sleep
 func (s *ProcessNetworkTestSuite) SetupSuite() {
-	s.RegisterCleanup("nginx", "nginx-curl")
-	s.StartCollector(false, nil)
+	s.RegisterCleanup("nginx", "nginx-curl", "nginx-curl-direct")
+	s.resolvedExePathConfig = s.startCollectorWithResolvedExePath("process-network-runtime-config.yaml")
 
 	image_store := config.Images()
 
@@ -68,6 +70,16 @@ func (s *ProcessNetworkTestSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.clientContainer = common.ContainerShortID(containerID)
 
+	// invokes busybox directly, so the invoked and resolved paths are identical
+	containerID, err = s.Executor().StartContainer(
+		config.ContainerStartConfig{
+			Name:    "nginx-curl-direct",
+			Image:   image_store.QaImageByKey("qa-alpine-curl"),
+			Command: []string{"/bin/busybox", "sleep", "300"},
+		})
+	s.Require().NoError(err)
+	s.directSleeper = common.ContainerShortID(containerID)
+
 	s.serverIP, err = s.getIPAddress("nginx")
 	s.Require().NoError(err)
 
@@ -83,42 +95,72 @@ func (s *ProcessNetworkTestSuite) SetupSuite() {
 }
 
 func (s *ProcessNetworkTestSuite) TearDownSuite() {
+	s.deleteFile(s.resolvedExePathConfig)
 	s.WritePerfResults()
 }
 
 func (s *ProcessNetworkTestSuite) TestProcessViz() {
 	expectedProcesses := []types.ProcessInfo{
 		types.ProcessInfo{
-			Name:    "ls",
-			ExePath: "/bin/ls",
-			Uid:     0,
-			Gid:     0,
-			Args:    "",
+			Name:            "ls",
+			ExePath:         "/bin/ls",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "",
 		},
 		types.ProcessInfo{
-			Name:    "nginx",
-			ExePath: "/usr/sbin/nginx",
-			Uid:     0,
-			Gid:     0,
-			Args:    "-g daemon off;",
+			Name:            "nginx",
+			ExePath:         "/usr/sbin/nginx",
+			ExePathResolved: "",
+			Uid:             0,
+			Gid:             0,
+			Args:            "-g daemon off;",
 		},
 		types.ProcessInfo{
-			Name:    "sh",
-			ExePath: "/bin/sh",
-			Uid:     0,
-			Gid:     0,
-			Args:    "-c ls",
+			Name:            "sh",
+			ExePath:         "/bin/sh",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "-c ls",
 		},
 		types.ProcessInfo{
-			Name:    "sleep",
-			ExePath: "/bin/sleep",
-			Uid:     0,
-			Gid:     0,
-			Args:    "5",
+			Name:            "sleep",
+			ExePath:         "/bin/sleep",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "5",
 		},
 	}
 
 	s.Sensor().ExpectProcesses(s.T(), s.serverContainer, 10*time.Second, expectedProcesses...)
+}
+
+// TestProcessResolvedExePath verifies that the kernel-resolved executable path
+// is reported only when it differs from the invoked one: /bin/sleep is a
+// busybox symlink in the alpine image, while /bin/busybox is invoked directly.
+func (s *ProcessNetworkTestSuite) TestProcessResolvedExePath() {
+	s.Sensor().ExpectProcesses(s.T(), s.clientContainer, 10*time.Second,
+		types.ProcessInfo{
+			Name:            "sleep",
+			ExePath:         "/bin/sleep",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "300",
+		})
+
+	s.Sensor().ExpectProcesses(s.T(), s.directSleeper, 10*time.Second,
+		types.ProcessInfo{
+			Name:            "busybox",
+			ExePath:         "/bin/busybox",
+			ExePathResolved: "",
+			Uid:             0,
+			Gid:             0,
+			Args:            "sleep 300",
+		})
 }
 
 func (s *ProcessNetworkTestSuite) TestProcessLineageInfo() {

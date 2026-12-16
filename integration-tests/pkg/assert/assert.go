@@ -75,6 +75,30 @@ func ElementsMatchFunc[N any](expected []N, actual []N, equal func(a, b N) bool)
 	return true
 }
 
+// UnorderedElementsMatchFunc reports whether expected and actual contain the
+// same elements under equal, regardless of order.
+func UnorderedElementsMatchFunc[N any](expected []N, actual []N, equal func(a, b N) bool) bool {
+	if len(expected) != len(actual) {
+		return false
+	}
+
+	matched := make([]bool, len(actual))
+	for _, e := range expected {
+		found := false
+		for i, a := range actual {
+			if !matched[i] && equal(e, a) {
+				matched[i] = true
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
 func ListsToAssertMsg[N any](expected []N, actual []N) string {
 	return fmt.Sprintf(
 		"Expected elements:\n%s\n\nActual elements:\n%s\n",
@@ -85,6 +109,16 @@ func ListsToAssertMsg[N any](expected []N, actual []N) string {
 
 func AssertElementsMatchFunc[N any](t *testing.T, expected []N, actual []N, equal func(a, b N) bool) bool {
 	match := ElementsMatchFunc(expected, actual, equal)
+	if !match {
+		assertMsg := ListsToAssertMsg(expected, actual)
+		assert.Fail(t, assertMsg)
+	}
+	return match
+}
+
+func AssertUnorderedElementsMatchFunc[N any](
+	t *testing.T, expected []N, actual []N, equal func(a, b N) bool) bool {
+	match := UnorderedElementsMatchFunc(expected, actual, equal)
 	if !match {
 		assertMsg := ListsToAssertMsg(expected, actual)
 		assert.Fail(t, assertMsg)

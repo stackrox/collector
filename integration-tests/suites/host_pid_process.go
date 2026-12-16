@@ -16,12 +16,13 @@ import (
 // detection to avoid silently dropping these events.
 type HostPidProcessTestSuite struct {
 	IntegrationTestSuiteBase
-	containerID string
+	containerID           string
+	resolvedExePathConfig string
 }
 
 func (s *HostPidProcessTestSuite) SetupSuite() {
 	s.RegisterCleanup("host-pid-nginx")
-	s.StartCollector(false, nil)
+	s.resolvedExePathConfig = s.startCollectorWithResolvedExePath("host-pid-runtime-config.yaml")
 
 	imageStore := config.Images()
 	image := imageStore.QaImageByKey("qa-nginx")
@@ -46,6 +47,7 @@ func (s *HostPidProcessTestSuite) SetupSuite() {
 }
 
 func (s *HostPidProcessTestSuite) TearDownSuite() {
+	s.deleteFile(s.resolvedExePathConfig)
 	s.WritePerfResults()
 }
 
@@ -54,18 +56,20 @@ func (s *HostPidProcessTestSuite) TearDownSuite() {
 func (s *HostPidProcessTestSuite) TestHostPidProcesses() {
 	expectedProcesses := []types.ProcessInfo{
 		{
-			Name:    "nginx",
-			ExePath: "/usr/sbin/nginx",
-			Uid:     0,
-			Gid:     0,
-			Args:    "-g daemon off;",
+			Name:            "nginx",
+			ExePath:         "/usr/sbin/nginx",
+			ExePathResolved: "",
+			Uid:             0,
+			Gid:             0,
+			Args:            "-g daemon off;",
 		},
 		{
-			Name:    "sleep",
-			ExePath: "/bin/sleep",
-			Uid:     0,
-			Gid:     0,
-			Args:    "5",
+			Name:            "sleep",
+			ExePath:         "/bin/sleep",
+			ExePathResolved: "/bin/busybox",
+			Uid:             0,
+			Gid:             0,
+			Args:            "5",
 		},
 	}
 
