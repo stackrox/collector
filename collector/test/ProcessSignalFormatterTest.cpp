@@ -722,4 +722,59 @@ TEST(ProcessSignalFormatterTest, NoProcessArguments) {
   EXPECT_TRUE(signal->args().empty());
 }
 
+TEST(ProcessSignalFormatterTest, ResolvedExePath) {
+  std::unique_ptr<sinsp> inspector(new sinsp());
+  CollectorConfig config;
+  system_inspector::ContainerIDCache container_id_cache;
+
+  ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
+
+  auto tinfo = inspector->get_threadinfo_factory().create();
+  tinfo->m_pid = 3;
+  tinfo->m_tid = 3;
+  tinfo->m_ptid = -1;
+  tinfo->m_vpid = 0;
+  tinfo->m_uid = 42;
+  tinfo->m_comm = "sleep-link";
+  tinfo->m_exepath = "/tmp/sleep-link";
+  tinfo->m_exepath_resolved = "/usr/bin/sleep";
+
+  inspector->m_thread_manager->add_thread(std::move(tinfo), false);
+
+  const sensor::SignalStreamMessage* message =
+      processSignalFormatter.ToProtoMessage(inspector->m_thread_manager->find_thread(3, true).get());
+  ASSERT_NE(message, nullptr);
+
+  const auto& signal = message->signal().process_signal();
+  EXPECT_EQ(signal.exec_file_path(), "/tmp/sleep-link");
+  EXPECT_EQ(signal.exec_file_path_resolved(), "/usr/bin/sleep");
+}
+
+TEST(ProcessSignalFormatterTest, MissingResolvedExePath) {
+  std::unique_ptr<sinsp> inspector(new sinsp());
+  CollectorConfig config;
+  system_inspector::ContainerIDCache container_id_cache;
+
+  ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
+
+  auto tinfo = inspector->get_threadinfo_factory().create();
+  tinfo->m_pid = 3;
+  tinfo->m_tid = 3;
+  tinfo->m_ptid = -1;
+  tinfo->m_vpid = 0;
+  tinfo->m_uid = 42;
+  tinfo->m_comm = "sleep";
+  tinfo->m_exepath = "/usr/bin/sleep";
+
+  inspector->m_thread_manager->add_thread(std::move(tinfo), false);
+
+  const sensor::SignalStreamMessage* message =
+      processSignalFormatter.ToProtoMessage(inspector->m_thread_manager->find_thread(3, true).get());
+  ASSERT_NE(message, nullptr);
+
+  const auto& signal = message->signal().process_signal();
+  EXPECT_EQ(signal.exec_file_path(), "/usr/bin/sleep");
+  EXPECT_EQ(signal.exec_file_path_resolved(), "");
+}
+
 }  // namespace collector

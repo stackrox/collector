@@ -405,11 +405,12 @@ func (m *MockSensor) pushProcess(containerID string, processSignal *storage.Proc
 		processSignal.GetArgs())
 
 	process := types.ProcessInfo{
-		Name:    processSignal.GetName(),
-		ExePath: processSignal.GetExecFilePath(),
-		Uid:     int(processSignal.GetUid()),
-		Gid:     int(processSignal.GetGid()),
-		Args:    processSignal.GetArgs(),
+		Name:            processSignal.GetName(),
+		ExePath:         processSignal.GetExecFilePath(),
+		ExePathResolved: processSignal.GetExecFilePathResolved(),
+		Uid:             int(processSignal.GetUid()),
+		Gid:             int(processSignal.GetGid()),
+		Args:            processSignal.GetArgs(),
 	}
 
 	if processes, ok := m.processes[containerID]; ok {

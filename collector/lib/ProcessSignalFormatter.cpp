@@ -133,9 +133,11 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
 
   const std::string* name = event_extractor_->get_comm(event);
   const std::string* exepath = event_extractor_->get_exepath(event);
+  const std::string* exepath_resolved = event_extractor_->get_exepath_resolved(event);
 
   std::optional<std::string> name_sanitized;
   std::optional<std::string> exepath_sanitized;
+  std::optional<std::string> exepath_resolved_sanitized;
 
   if (name) {
     name_sanitized = SanitizedUTF8(*name);
@@ -143,6 +145,10 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
 
   if (exepath) {
     exepath_sanitized = SanitizedUTF8(*exepath);
+  }
+
+  if (exepath_resolved) {
+    exepath_resolved_sanitized = SanitizedUTF8(*exepath_resolved);
   }
 
   // set name (if name is missing or empty, try to use exec_file_path)
@@ -157,6 +163,12 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
     signal->set_exec_file_path(exepath_sanitized ? *exepath_sanitized : *exepath);
   } else if (name && !name->empty() && *name != "<NA>") {
     signal->set_exec_file_path(name_sanitized ? *name_sanitized : *name);
+  }
+
+  // set exec_file_path_resolved (kernel-resolved path, when available)
+  if (exepath_resolved && !exepath_resolved->empty()) {
+    signal->set_exec_file_path_resolved(
+        exepath_resolved_sanitized ? *exepath_resolved_sanitized : *exepath_resolved);
   }
 
   // set process arguments, if not explicitely disabled
@@ -198,6 +210,7 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
   for (const auto& p : lineage) {
     auto signal_lineage = signal->add_lineage_info();
     signal_lineage->set_parent_exec_file_path(p.parent_exec_file_path());
+    signal_lineage->set_parent_exec_file_path_resolved(p.parent_exec_file_path_resolved());
     signal_lineage->set_parent_uid(p.parent_uid());
   }
 
@@ -219,6 +232,8 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_threadinfo* tin
   auto name_sanitized = SanitizedUTF8(name);
   const auto& exepath = tinfo->m_exepath;
   auto exepath_sanitized = SanitizedUTF8(exepath);
+  const auto& exepath_resolved = tinfo->m_exepath_resolved;
+  auto exepath_resolved_sanitized = SanitizedUTF8(exepath_resolved);
 
   // set name (if name is missing or empty, try to use exec_file_path)
   if (!name.empty() && name != "<NA>") {
@@ -232,6 +247,12 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_threadinfo* tin
     signal->set_exec_file_path(exepath_sanitized ? *exepath_sanitized : exepath);
   } else if (!name.empty() && name != "<NA>") {
     signal->set_exec_file_path(name_sanitized ? *name_sanitized : name);
+  }
+
+  // set exec_file_path_resolved (kernel-resolved path, when available)
+  if (!exepath_resolved.empty()) {
+    signal->set_exec_file_path_resolved(
+        exepath_resolved_sanitized ? *exepath_resolved_sanitized : exepath_resolved);
   }
 
   // set the process as coming from a scrape as opposed to an exec
@@ -262,6 +283,7 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_threadinfo* tin
   for (const auto& p : lineage) {
     auto signal_lineage = signal->add_lineage_info();
     signal_lineage->set_parent_exec_file_path(p.parent_exec_file_path());
+    signal_lineage->set_parent_exec_file_path_resolved(p.parent_exec_file_path_resolved());
     signal_lineage->set_parent_uid(p.parent_uid());
   }
 
@@ -375,6 +397,7 @@ void ProcessSignalFormatter::GetProcessLineage(sinsp_threadinfo* tinfo,
       LineageInfo info;
       info.set_parent_uid(pt->m_uid);
       info.set_parent_exec_file_path(pt->m_exepath);
+      info.set_parent_exec_file_path_resolved(pt->m_exepath_resolved);
       lineage.push_back(info);
     }
 
