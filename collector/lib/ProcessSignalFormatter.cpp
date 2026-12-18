@@ -131,6 +131,8 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
   // set id
   signal->set_id(UUIDStr());
 
+  const bool report_resolved_exe_path = config_.EnableResolvedExePath();
+
   const std::string* name = event_extractor_->get_comm(event);
   const std::string* exepath = event_extractor_->get_exepath(event);
   const std::string* exepath_resolved = event_extractor_->get_exepath_resolved(event);
@@ -166,7 +168,7 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
   }
 
   // set exec_file_path_resolved (kernel-resolved path, when available)
-  if (exepath_resolved && !exepath_resolved->empty()) {
+  if (report_resolved_exe_path && exepath_resolved && !exepath_resolved->empty()) {
     signal->set_exec_file_path_resolved(
         exepath_resolved_sanitized ? *exepath_resolved_sanitized : *exepath_resolved);
   }
@@ -206,7 +208,7 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_evt* event) {
 
   // set process lineage
   std::vector<LineageInfo> lineage;
-  this->GetProcessLineage(event->get_thread_info(), lineage);
+  this->GetProcessLineage(event->get_thread_info(), lineage, report_resolved_exe_path);
   for (const auto& p : lineage) {
     auto signal_lineage = signal->add_lineage_info();
     signal_lineage->set_parent_exec_file_path(p.parent_exec_file_path());
@@ -227,6 +229,8 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_threadinfo* tin
 
   // set id
   signal->set_id(UUIDStr());
+
+  const bool report_resolved_exe_path = config_.EnableResolvedExePath();
 
   const auto& name = tinfo->m_comm;
   auto name_sanitized = SanitizedUTF8(name);
@@ -250,7 +254,7 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_threadinfo* tin
   }
 
   // set exec_file_path_resolved (kernel-resolved path, when available)
-  if (!exepath_resolved.empty()) {
+  if (report_resolved_exe_path && !exepath_resolved.empty()) {
     signal->set_exec_file_path_resolved(
         exepath_resolved_sanitized ? *exepath_resolved_sanitized : exepath_resolved);
   }
@@ -278,7 +282,7 @@ ProcessSignal* ProcessSignalFormatter::CreateProcessSignal(sinsp_threadinfo* tin
 
   // set process lineage
   std::vector<LineageInfo> lineage;
-  GetProcessLineage(tinfo, lineage);
+  GetProcessLineage(tinfo, lineage, report_resolved_exe_path);
 
   for (const auto& p : lineage) {
     auto signal_lineage = signal->add_lineage_info();
@@ -348,7 +352,8 @@ void ProcessSignalFormatter::CountLineage(const std::vector<LineageInfo>& lineag
 }
 
 void ProcessSignalFormatter::GetProcessLineage(sinsp_threadinfo* tinfo,
-                                               std::vector<LineageInfo>& lineage) {
+                                               std::vector<LineageInfo>& lineage,
+                                               bool report_resolved_exe_path) {
   if (tinfo == NULL) {
     return;
   }
@@ -361,7 +366,8 @@ void ProcessSignalFormatter::GetProcessLineage(sinsp_threadinfo* tinfo,
       return;
     }
   }
-  sinsp_thread_manager::visitor_func_t visitor = [this, &lineage](sinsp_threadinfo* pt) {
+  using Visitor = sinsp_thread_manager::visitor_func_t;
+  Visitor visitor = [this, &lineage, report_resolved_exe_path](sinsp_threadinfo* pt) {
     if (pt == NULL) {
       return false;
     }
@@ -398,15 +404,16 @@ void ProcessSignalFormatter::GetProcessLineage(sinsp_threadinfo* tinfo,
 
     // Collapse parent child processes that have the same path
     if (lineage.empty() || (lineage.back().parent_exec_file_path() != parent_exec_file_path)) {
-      const auto parent_exec_file_path_resolved_sanitized =
-          SanitizedUTF8(pt->m_exepath_resolved);
-
       LineageInfo info;
       info.set_parent_uid(pt->m_uid);
       info.set_parent_exec_file_path(parent_exec_file_path);
-      info.set_parent_exec_file_path_resolved(parent_exec_file_path_resolved_sanitized
-                                                  ? *parent_exec_file_path_resolved_sanitized
-                                                  : pt->m_exepath_resolved);
+      if (report_resolved_exe_path) {
+        const auto parent_exec_file_path_resolved_sanitized =
+            SanitizedUTF8(pt->m_exepath_resolved);
+        info.set_parent_exec_file_path_resolved(parent_exec_file_path_resolved_sanitized
+                                                    ? *parent_exec_file_path_resolved_sanitized
+                                                    : pt->m_exepath_resolved);
+      }
       lineage.push_back(info);
     }
 

@@ -104,6 +104,14 @@ class CollectorConfig {
     return ExternalIPsConfig(runtime_config_, enable_external_ips_);
   }
 
+  bool EnableResolvedExePath() const {
+    auto lock = ReadLock();
+    if (runtime_config_.has_value()) {
+      return runtime_config_.value().processes().enable_resolved_exe_path();
+    }
+    return false;
+  }
+
   void RuntimeConfigHeuristics() {
     auto lock = WriteLock();
     if (runtime_config_.has_value()) {

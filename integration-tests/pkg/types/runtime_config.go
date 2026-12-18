@@ -5,15 +5,20 @@ import (
 )
 
 type ExternalIpsConfig struct {
-	Enabled string `yaml:"enabled"`
+	Enabled string `yaml:"enabled,omitempty"`
 }
 
 type NetworkConfig struct {
 	ExternalIps ExternalIpsConfig `yaml:"externalIps"`
 }
 
+type ProcessesConfig struct {
+	EnableResolvedExePath bool `yaml:"enableResolvedExePath"`
+}
+
 type RuntimeConfig struct {
-	Networking NetworkConfig `yaml:"networking"`
+	Networking NetworkConfig   `yaml:"networking"`
+	Processes  ProcessesConfig `yaml:"processes"`
 }
 
 // e.g.

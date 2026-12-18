@@ -3,6 +3,7 @@ package suites
 import (
 	"time"
 
+	"github.com/stackrox/collector/integration-tests/pkg/collector"
 	"github.com/stackrox/collector/integration-tests/pkg/common"
 	"github.com/stackrox/collector/integration-tests/pkg/config"
 	"github.com/stackrox/collector/integration-tests/pkg/types"
@@ -21,6 +22,9 @@ type HostPidProcessTestSuite struct {
 
 func (s *HostPidProcessTestSuite) SetupSuite() {
 	s.RegisterCleanup("host-pid-nginx")
+	var runtimeConfig types.RuntimeConfig
+	runtimeConfig.Processes.EnableResolvedExePath = true
+	s.Require().NoError(collector.WriteRuntimeConfig(runtimeConfig))
 	s.StartCollector(false, nil)
 
 	imageStore := config.Images()
@@ -46,6 +50,7 @@ func (s *HostPidProcessTestSuite) SetupSuite() {
 }
 
 func (s *HostPidProcessTestSuite) TearDownSuite() {
+	s.deleteFile(collector.RuntimeConfigFile)
 	s.WritePerfResults()
 }
 
