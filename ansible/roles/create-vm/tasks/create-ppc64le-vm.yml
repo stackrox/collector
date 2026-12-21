@@ -4,6 +4,28 @@
   collections:
    - ibm.cloudcollection
 
+# A leftover VSI trusts a key we no longer have: delete and recreate.
+# Delete before the key or the platform may reject the key deletion.
+- name: Check for existing Virtual Server Instance
+  ibm.cloudcollection.ibm_pi_instance_info:
+    pi_instance_name: "{{ pi_name }}"
+    pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
+  failed_when:
+    - pi_instance_existing_output.rc != 0
+    - '"does not exist" not in pi_instance_existing_output.stderr'
+  register: pi_instance_existing_output
+
+- name: Delete existing Virtual Server Instance
+  ibm.cloudcollection.ibm_pi_instance:
+    state: absent
+    pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
+    id: "{{ pi_instance_existing_output.resource.id }}"
+  retries: 3
+  delay: 5
+  register: pi_instance_delete_output
+  until: pi_instance_delete_output is success
+  when: pi_instance_existing_output.rc == 0
+
 - name: Check for existing SSH Key
   ibm.cloudcollection.ibm_pi_key_info:
     pi_key_name: "{{ pi_name }}-ssh-key"
@@ -16,10 +38,20 @@
 - set_fact:
     ssh_key_exists: "{{ pi_ssh_key_existing_output.resource.id is defined }}"
 
-- name: Save existing SSH Key as fact
-  set_fact:
-    cacheable: True
-    pi_ssh_key: "{{ pi_ssh_key_existing_output.resource }}"
+# The key pair is generated fresh each run, so an existing one is a
+# leftover from a crashed attempt: delete it rather than reuse it.
+# Retries cover the platform lagging behind the instance deletion above.
+- name: Delete existing SSH Key
+  ibm.cloudcollection.ibm_pi_key:
+    pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
+    state: absent
+    pi_key_name: "{{ pi_name }}-ssh-key"
+    pi_ssh_key: "{{ pi_ssh_key_existing_output.resource.ssh_key }}"
+    id: "{{ pi_ssh_key_existing_output.resource.id }}"
+  retries: 10
+  delay: 30
+  register: pi_ssh_key_delete_output
+  until: pi_ssh_key_delete_output is success
   when: ssh_key_exists
 
 - name: Add new SSH Key
@@ -28,13 +60,11 @@
     pi_ssh_key: "{{ ssh_public_key }}"
     pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
   register: pi_ssh_key_create_output
-  when: not ssh_key_exists
 
 - name: Save new SSH Key as fact
   set_fact:
     cacheable: True
     pi_ssh_key: "{{ pi_ssh_key_create_output.resource }}"
-  when: not ssh_key_exists
 
 - name: Retrieve image list
   ibm.cloudcollection.ibm_pi_images_info:
@@ -79,21 +109,6 @@
     pi_network_id: "{{ pi_network_create_output.resource.network_id }}"
   when: not network_exists
 
-- name: Check for existing Virtual Server Instance
-  ibm.cloudcollection.ibm_pi_instance_info:
-    pi_instance_name: "{{ pi_name }}"
-    pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
-  failed_when:
-    - pi_instance_existing_output.rc != 0
-    - '"does not exist" not in pi_instance_existing_output.stderr'
-  register: pi_instance_existing_output
-
-- name: Save existing Power VSI fact
-  set_fact:
-    cacheable: True
-    pi_instance: "{{ pi_instance_existing_output.resource }}"
-  when: pi_instance_existing_output.rc == 0
-
 - name: Create a POWER Virtual Server Instance
   ibm.cloudcollection.ibm_pi_instance:
     state: available
@@ -112,16 +127,13 @@
     pi_replication_scheme: suffix
     pi_replicants: "1"
     pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
-    id: "{{ pi_instance.resource.id | default(omit) }}"
   register: pi_instance_create_output
-  when: pi_instance_existing_output.rc != 0
 
-- name: Check for existing Virtual Server Instance
+- name: Retrieve new Virtual Server Instance info
   ibm.cloudcollection.ibm_pi_instance_info:
     pi_instance_name: "{{ pi_name }}"
     pi_cloud_instance_id: "{{ pi_cloud_instance_id }}"
   register: pi_instance_new_output
-  when: pi_instance_create_output.resource is defined
 
 - name: Save new Power VSI fact
   set_fact:
