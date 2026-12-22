@@ -16,6 +16,10 @@ func WriteRuntimeConfig(config types.RuntimeConfig) error {
 	if err != nil {
 		return err
 	}
+	return WriteRuntimeConfigFile(configStr)
+}
+
+func WriteRuntimeConfigFile(configStr string) error {
 	if err := os.MkdirAll(RuntimeConfigDir, os.ModePerm); err != nil {
 		return err
 	}
