@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/stackrox/collector/integration-tests/pkg/collector"
 	"github.com/stackrox/collector/integration-tests/pkg/common"
 	"github.com/stackrox/collector/integration-tests/pkg/config"
 	"github.com/stackrox/collector/integration-tests/pkg/types"
@@ -28,6 +29,9 @@ type ProcessNetworkTestSuite struct {
 // Execs into nginx and does a sleep
 func (s *ProcessNetworkTestSuite) SetupSuite() {
 	s.RegisterCleanup("nginx", "nginx-curl", "nginx-curl-direct")
+	var runtimeConfig types.RuntimeConfig
+	runtimeConfig.Processes.EnableResolvedExePath = true
+	s.Require().NoError(collector.WriteRuntimeConfig(runtimeConfig))
 	s.StartCollector(false, nil)
 
 	image_store := config.Images()
@@ -94,6 +98,7 @@ func (s *ProcessNetworkTestSuite) SetupSuite() {
 }
 
 func (s *ProcessNetworkTestSuite) TearDownSuite() {
+	s.deleteFile(collector.RuntimeConfigFile)
 	s.WritePerfResults()
 }
 

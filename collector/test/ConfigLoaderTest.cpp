@@ -367,6 +367,44 @@ TEST(CollectorConfigTest, TestYamlConfigToConfigMultiple) {
   }
 }
 
+TEST(CollectorConfigTest, TestYamlConfigEnableResolvedExePath) {
+  std::string yamlStr = R"(
+                processes:
+                  enableResolvedExePath: true
+             )";
+
+  YAML::Node yamlNode = YAML::Load(yamlStr);
+  CollectorConfig config;
+  ASSERT_EQ(ConfigLoader(config).LoadConfiguration(yamlNode), ConfigLoader::SUCCESS);
+
+  EXPECT_TRUE(config.EnableResolvedExePath());
+}
+
+TEST(CollectorConfigTest, TestYamlConfigDisableResolvedExePath) {
+  std::string yamlStr = R"(
+                processes:
+                  enableResolvedExePath: false
+             )";
+
+  YAML::Node yamlNode = YAML::Load(yamlStr);
+  CollectorConfig config;
+  ASSERT_EQ(ConfigLoader(config).LoadConfiguration(yamlNode), ConfigLoader::SUCCESS);
+
+  EXPECT_FALSE(config.EnableResolvedExePath());
+}
+
+TEST(CollectorConfigTest, TestYamlConfigBlankResolvedExePath) {
+  std::string yamlStr = R"(
+                processes:
+             )";
+
+  YAML::Node yamlNode = YAML::Load(yamlStr);
+  CollectorConfig config;
+  ASSERT_EQ(ConfigLoader(config).LoadConfiguration(yamlNode), ConfigLoader::SUCCESS);
+
+  EXPECT_FALSE(config.EnableResolvedExePath());
+}
+
 TEST(CollectorConfigTest, TestYamlConfigToConfigInvalid) {
   std::vector<std::string> tests = {
       R"(

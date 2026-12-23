@@ -2,8 +2,6 @@ package suites
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/stackrox/collector/integration-tests/pkg/assert"
@@ -63,9 +61,7 @@ var (
 		CloseTimestamp: notNilTime,
 	}
 
-	runtimeConfigDir  = "/tmp/collector-test"
-	runtimeConfigFile = filepath.Join(runtimeConfigDir, "/runtime_config.yaml")
-	collectorIP       = "localhost"
+	collectorIP = "localhost"
 )
 
 type RuntimeConfigFileTestSuite struct {
@@ -73,17 +69,10 @@ type RuntimeConfigFileTestSuite struct {
 	ClientContainer string
 }
 
-func (s *RuntimeConfigFileTestSuite) setRuntimeConfig(runtimeConfigFile string, configStr string) {
-	err := os.WriteFile(runtimeConfigFile, []byte(configStr), 0666)
-	s.Require().NoError(err)
-}
-
-func (s *RuntimeConfigFileTestSuite) setExternalIpsEnabled(runtimeConfigFile string, enabled string) {
+func (s *RuntimeConfigFileTestSuite) setExternalIpsEnabled(enabled string) {
 	var runtimeConfig types.RuntimeConfig
 	runtimeConfig.Networking.ExternalIps.Enabled = enabled
-	runtimeConfigStr, err := runtimeConfig.GetRuntimeConfigStr()
-	s.Require().NoError(err)
-	s.setRuntimeConfig(runtimeConfigFile, runtimeConfigStr)
+	s.Require().NoError(collector.WriteRuntimeConfig(runtimeConfig))
 }
 
 // Launches collector and creates the directory for runtime configuration.
@@ -111,7 +100,7 @@ func (s *RuntimeConfigFileTestSuite) SetupTest() {
 		},
 	}
 
-	s.createDirectory(runtimeConfigDir)
+	s.createDirectory(collector.RuntimeConfigDir)
 	s.StartCollector(false, &collectorOptions)
 }
 
@@ -119,11 +108,11 @@ func (s *RuntimeConfigFileTestSuite) AfterTest(suiteName, testName string) {
 	s.StopCollector()
 	s.cleanupContainers("external-connection")
 	s.WritePerfResults()
-	s.deleteFile(runtimeConfigFile)
+	s.deleteFile(collector.RuntimeConfigFile)
 }
 
 func (s *RuntimeConfigFileTestSuite) TearDownSuite() {
-	s.deleteDirectory(runtimeConfigDir)
+	s.deleteDirectory(collector.RuntimeConfigDir)
 }
 
 func (s *RuntimeConfigFileTestSuite) TestRuntimeConfigFileEnable() {
@@ -138,7 +127,7 @@ func (s *RuntimeConfigFileTestSuite) TestRuntimeConfigFileEnable() {
 	// External IPs enabled.
 	// Normalized connection must be reported as inactive
 	// Unnormalized connection will now be reported.
-	s.setExternalIpsEnabled(runtimeConfigFile, "ENABLED")
+	s.setExternalIpsEnabled("ENABLED")
 	assert.AssertExternalIps(s.T(), "ENABLED", collectorIP)
 	expectedConnections = append(expectedConnections, []*sensorAPI.NetworkConnection{&activeUnnormalizedConnection, &inactiveNormalizedConnection})
 	connectionSuccess = s.Sensor().ExpectSameElementsConnectionsScrapes(s.T(), s.ClientContainer, 10*time.Second, expectedConnections)
@@ -146,14 +135,14 @@ func (s *RuntimeConfigFileTestSuite) TestRuntimeConfigFileEnable() {
 
 	// The runtime config file is deleted. This disables external IPs. The normalized connection should be active
 	// and the unnormalized connection shoul be inactive.
-	s.deleteFile(runtimeConfigFile)
+	s.deleteFile(collector.RuntimeConfigFile)
 	assert.AssertNoRuntimeConfig(s.T(), collectorIP)
 	expectedConnections = append(expectedConnections, []*sensorAPI.NetworkConnection{&activeNormalizedConnection, &inactiveUnnormalizedConnection})
 	connectionSuccess = s.Sensor().ExpectSameElementsConnectionsScrapes(s.T(), s.ClientContainer, 10*time.Second, expectedConnections)
 	s.Require().True(connectionSuccess)
 
 	// Back to having external IPs enabled.
-	s.setExternalIpsEnabled(runtimeConfigFile, "ENABLED")
+	s.setExternalIpsEnabled("ENABLED")
 	assert.AssertExternalIps(s.T(), "ENABLED", collectorIP)
 	expectedConnections = append(expectedConnections, []*sensorAPI.NetworkConnection{&activeUnnormalizedConnection, &inactiveNormalizedConnection})
 	connectionSuccess = s.Sensor().ExpectSameElementsConnectionsScrapes(s.T(), s.ClientContainer, 10*time.Second, expectedConnections)
@@ -171,14 +160,14 @@ func (s *RuntimeConfigFileTestSuite) TestRuntimeConfigFileDisable() {
 
 	// The runtime config file is created, but external IPs is disables.
 	// There is no change in the state, so there are no changes to the connections
-	s.setExternalIpsEnabled(runtimeConfigFile, "DISABLED")
+	s.setExternalIpsEnabled("DISABLED")
 	assert.AssertExternalIps(s.T(), "DISABLED", collectorIP)
 	common.Sleep(3 * time.Second) // Sleep so that collector has a chance to report connections
 	connectionSuccess = s.Sensor().ExpectSameElementsConnections(s.T(), s.ClientContainer, 10*time.Second, expectedConnections...)
 	s.Require().True(connectionSuccess)
 
 	// Back to using default behavior of external IPs disabled with no file.
-	s.deleteFile(runtimeConfigFile)
+	s.deleteFile(collector.RuntimeConfigFile)
 	assert.AssertNoRuntimeConfig(s.T(), collectorIP)
 	common.Sleep(3 * time.Second) // Sleep so that collector has a chance to report connections
 	connectionSuccess = s.Sensor().ExpectSameElementsConnections(s.T(), s.ClientContainer, 10*time.Second, expectedConnections...)
@@ -196,7 +185,7 @@ func (s *RuntimeConfigFileTestSuite) TestRuntimeConfigFileInvalid() {
 
 	// Testing an invalid configuration. There should not be a change in the configuration or reported connections
 	invalidConfig := "asdf"
-	s.setRuntimeConfig(runtimeConfigFile, invalidConfig)
+	s.Require().NoError(collector.WriteRuntimeConfigFile(invalidConfig))
 	assert.AssertNoRuntimeConfig(s.T(), collectorIP)
 	common.Sleep(3 * time.Second) // Sleep so that collector has a chance to report connections
 	connectionSuccess = s.Sensor().ExpectSameElementsConnections(s.T(), s.ClientContainer, 10*time.Second, expectedConnections...)
