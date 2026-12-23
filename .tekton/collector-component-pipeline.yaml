@@ -595,6 +595,7 @@ spec:
         value: task
       resolver: bundles
   - name: sast-crypto-scan
+    timeout: 1h15m
     taskRef:
       resolver: bundles
       params:
@@ -611,6 +612,8 @@ spec:
       value: $(tasks.build-image-index.results.IMAGE_URL)
     - name: SOURCE_ARTIFACT
       value: $(tasks.prefetch-dependencies.results.SOURCE_ARTIFACT)
+    - name: SCAN_TIMEOUT
+      value: 1h
     runAfter:
     - build-image-index
     when:
