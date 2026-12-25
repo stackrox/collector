@@ -729,17 +729,24 @@ TEST(ProcessSignalFormatterTest, NoProcessArguments) {
 }
 
 TEST(ProcessSignalFormatterTest, ResolvedExePathReporting) {
-  const std::vector<std::pair<bool, std::string>> cases = {
-      {true, "/usr/bin/sleep"},
-      {false, ""},
+  struct TestCase {
+    const char* name;
+    bool enable;
+    std::string exepath_resolved;
+    std::string expected_exepath_resolved;
+  };
+  const std::vector<TestCase> cases = {
+      {"enabled, different", true, "/usr/bin/sleep", "/usr/bin/sleep"},
+      {"enabled, same", true, "/tmp/sleep-link", ""},
+      {"disabled", false, "/usr/bin/sleep", ""},
   };
 
-  for (const auto& [enable, expected_exepath_resolved] : cases) {
-    SCOPED_TRACE(enable ? "enabled" : "disabled");
+  for (const auto& test_case : cases) {
+    SCOPED_TRACE(test_case.name);
 
     std::unique_ptr<sinsp> inspector(new sinsp());
     CollectorConfig config;
-    SetEnableResolvedExePath(config, enable);
+    SetEnableResolvedExePath(config, test_case.enable);
     system_inspector::ContainerIDCache container_id_cache;
 
     ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
@@ -752,7 +759,7 @@ TEST(ProcessSignalFormatterTest, ResolvedExePathReporting) {
     tinfo->m_uid = 42;
     tinfo->m_comm = "sleep-link";
     tinfo->m_exepath = "/tmp/sleep-link";
-    tinfo->m_exepath_resolved = "/usr/bin/sleep";
+    tinfo->m_exepath_resolved = test_case.exepath_resolved;
 
     inspector->m_thread_manager->add_thread(std::move(tinfo), false);
 
@@ -762,7 +769,7 @@ TEST(ProcessSignalFormatterTest, ResolvedExePathReporting) {
 
     const auto& signal = message->signal().process_signal();
     EXPECT_EQ(signal.exec_file_path(), "/tmp/sleep-link");
-    EXPECT_EQ(signal.exec_file_path_resolved(), expected_exepath_resolved);
+    EXPECT_EQ(signal.exec_file_path_resolved(), test_case.expected_exepath_resolved);
   }
 }
 
@@ -795,17 +802,24 @@ TEST(ProcessSignalFormatterTest, MissingResolvedExePath) {
 }
 
 TEST(ProcessSignalFormatterTest, EventResolvedExePathReporting) {
-  const std::vector<std::pair<bool, std::string>> cases = {
-      {true, "/usr/bin/sleep"},
-      {false, ""},
+  struct TestCase {
+    const char* name;
+    bool enable;
+    std::string exepath_resolved;
+    std::string expected_exepath_resolved;
+  };
+  const std::vector<TestCase> cases = {
+      {"enabled, different", true, "/usr/bin/sleep", "/usr/bin/sleep"},
+      {"enabled, same", true, "/tmp/sleep-link", ""},
+      {"disabled", false, "/usr/bin/sleep", ""},
   };
 
-  for (const auto& [enable, expected_exepath_resolved] : cases) {
-    SCOPED_TRACE(enable ? "enabled" : "disabled");
+  for (const auto& test_case : cases) {
+    SCOPED_TRACE(test_case.name);
 
     std::unique_ptr<sinsp> inspector(new sinsp());
     CollectorConfig config;
-    SetEnableResolvedExePath(config, enable);
+    SetEnableResolvedExePath(config, test_case.enable);
     system_inspector::ContainerIDCache container_id_cache;
 
     ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
@@ -818,7 +832,7 @@ TEST(ProcessSignalFormatterTest, EventResolvedExePathReporting) {
     tinfo->m_uid = 42;
     tinfo->m_comm = "sleep-link";
     tinfo->m_exepath = "/tmp/sleep-link";
-    tinfo->m_exepath_resolved = "/usr/bin/sleep";
+    tinfo->m_exepath_resolved = test_case.exepath_resolved;
 
     inspector->m_thread_manager->add_thread(std::move(tinfo), false);
 
@@ -834,22 +848,29 @@ TEST(ProcessSignalFormatterTest, EventResolvedExePathReporting) {
 
     const auto& signal = message->signal().process_signal();
     EXPECT_EQ(signal.exec_file_path(), "/tmp/sleep-link");
-    EXPECT_EQ(signal.exec_file_path_resolved(), expected_exepath_resolved);
+    EXPECT_EQ(signal.exec_file_path_resolved(), test_case.expected_exepath_resolved);
   }
 }
 
 TEST(ProcessSignalFormatterTest, LineageResolvedExePathReporting) {
-  const std::vector<std::pair<bool, std::string>> cases = {
-      {true, "/usr/bin/asdf"},
-      {false, ""},
+  struct TestCase {
+    const char* name;
+    bool enable;
+    std::string parent_exepath_resolved;
+    std::string expected_parent_exec_file_path_resolved;
+  };
+  const std::vector<TestCase> cases = {
+      {"enabled, different", true, "/usr/bin/asdf", "/usr/bin/asdf"},
+      {"enabled, same", true, "asdf", ""},
+      {"disabled", false, "/usr/bin/asdf", ""},
   };
 
-  for (const auto& [enable, expected_parent_exec_file_path_resolved] : cases) {
-    SCOPED_TRACE(enable ? "enabled" : "disabled");
+  for (const auto& test_case : cases) {
+    SCOPED_TRACE(test_case.name);
 
     std::unique_ptr<sinsp> inspector(new sinsp());
     CollectorConfig config;
-    SetEnableResolvedExePath(config, enable);
+    SetEnableResolvedExePath(config, test_case.enable);
     system_inspector::ContainerIDCache container_id_cache;
 
     ProcessSignalFormatter processSignalFormatter(inspector.get(), config, container_id_cache);
@@ -861,7 +882,7 @@ TEST(ProcessSignalFormatterTest, LineageResolvedExePathReporting) {
     parent->m_vpid = 1;
     parent->m_uid = 42;
     parent->m_exepath = "asdf";
-    parent->m_exepath_resolved = "/usr/bin/asdf";
+    parent->m_exepath_resolved = test_case.parent_exepath_resolved;
 
     auto child = inspector->get_threadinfo_factory().create();
     child->m_pid = 1;
@@ -881,7 +902,8 @@ TEST(ProcessSignalFormatterTest, LineageResolvedExePathReporting) {
 
     ASSERT_EQ(lineage.size(), 1);
     EXPECT_EQ(lineage[0].parent_exec_file_path(), "asdf");
-    EXPECT_EQ(lineage[0].parent_exec_file_path_resolved(), expected_parent_exec_file_path_resolved);
+    EXPECT_EQ(lineage[0].parent_exec_file_path_resolved(),
+              test_case.expected_parent_exec_file_path_resolved);
   }
 
   CollectorStats::Reset();
