@@ -15,8 +15,8 @@ s390x:
   # us-east-2
   subnet_id: 0767-43e68696-83cd-4072-9741-74543bbc2696
   zone: us-east-2
-  # ssh_key_name: acs-sshkey-us-east
-  ssh_key_id: r014-e3c69aa9-d9ea-4950-92e5-65406d6a785c
+  # ssh_key_name: stackrox-ci-key
+  ssh_key_id: r014-b5a28f92-a766-4d27-981e-a637d6a29933
   # vsi_resource_group: stackrox-ci-resource-group
   vsi_resource_group_id: 1a33a6a9bd6e498f8115e9b1064bfa97
   disk_size: "{{ ibm_disk_size }}"
